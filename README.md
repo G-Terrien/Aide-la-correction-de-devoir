@@ -10,4 +10,15 @@ Ouvrir `index.html` dans un navigateur — aucune installation.
 3. **Statistiques** : moyenne, extrêmes, réussite par question, histogramme des notes.
 4. **Générer le PDF** : fiches individuelles imprimables.
 
-Sauvegarde/chargement du devoir en JSON.
+## Fonctions avancées
+- **Historique** : chaque devoir est sauvegardé automatiquement dans le navigateur (stockage local) ; sélecteur en haut, « Nouveau » / « Supprimer » ; onglet **Bilan de période** : réussite par critère à travers tous les devoirs + moyennes.
+- **Options PDF** : 1/2/4 élèves par page, taille de police, cases à cocher (page stats, lignes à compléter « Réussite/À retravailler », remarques, trait de découpe).
+- **Remarque individuelle** par élève (colonne dans le tableau de saisie), imprimée sur sa fiche.
+- **Raccourcis de saisie** : `a` = absent, `m` = barème complet, Entrée = élève suivant, Ctrl+Entrée = question suivante, double-clic = barème, clic droit = absent ; bouton « abs. » = absent à tout le devoir.
+- **Jeux de critères récurrents** : enregistrer/appliquer une palette de critères.
+- **Classes** : enregistrer/importer une liste d'élèves, ou importer un CSV.
+- **Statistiques par élève** : percentile, 3 critères les plus faibles, vue compétences (seuils réglables), moyenne (μ) sur l'histogramme.
+- **Export CSV** du tableau de saisie.
+- **Thème sombre** (bouton ◐).
+
+Sauvegarde/chargement manuel du devoir en JSON également disponible.
