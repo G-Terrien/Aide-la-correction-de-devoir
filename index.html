@@ -142,6 +142,14 @@ table.saisie td.abs{background:var(--jaune)!important}
 .carte .detail{font-size:.8rem;color:var(--gris)}
 
 header .actions select{width:auto;padding:7px 10px;font-size:.85rem}
+#panneau-pdf{position:fixed;top:76px;right:28px;z-index:80;background:#fff;border:2px solid var(--cyan);
+  border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:18px 20px;width:420px;max-width:92vw}
+#panneau-pdf h3{color:var(--bleu);border-bottom:2px solid var(--cyan);padding-bottom:6px;margin-bottom:12px;font-size:1rem}
+#panneau-pdf h4{color:var(--bleu);margin:12px 0 8px;font-size:.9rem}
+#panneau-pdf .checks-pdf{display:flex;flex-direction:column;gap:8px}
+#panneau-pdf .opt-check{border:none;padding:0;background:none;cursor:pointer}
+body.sombre #panneau-pdf{background:#242e33}
+body.sombre #panneau-pdf .opt-check{background:none;color:#dfe6e9}
 header .actions .opt-check{display:flex;align-items:center;gap:6px;font-size:.85rem;color:var(--bleu);
   font-weight:600;background:#fff;border:2px solid var(--cyan);border-radius:8px;padding:6px 10px;cursor:pointer}
 header .actions .opt-check input{accent-color:var(--cyan-dark)}
@@ -200,7 +208,6 @@ body.sombre table.questions th{background:#2c383f;color:#dfe6e9}
 @media print{
   body > *:not(#zone-impression){display:none!important}
   #zone-impression{display:block!important}
-  @page{size:A4 landscape;margin:5mm}
   .page-pdf{width:292mm;height:200mm;display:flex;align-items:center;justify-content:space-around;gap:6mm;page-break-after:always}
   .page-pdf.pdf1{justify-content:center}
   .page-pdf.pdf4{display:grid;grid-template-columns:48% 48%;place-items:center;align-content:center;row-gap:4mm}
@@ -233,12 +240,25 @@ body.sombre table.questions th{background:#2c383f;color:#dfe6e9}
   .page-pdf.pdf-long .fiche{width:170mm;margin:0 auto}
   .page-pdf.pdf-long table.pdf{break-inside:auto}
   .page-pdf.pdf-long table.pdf tr{break-inside:avoid}
+  .page-pdf.pdfP{width:200mm;height:287mm;flex-direction:column}
+  .page-pdf.pdfP.pdf1{justify-content:center}
+  .page-pdf.pdfP.pdf2{flex-direction:column;justify-content:space-around;gap:4mm}
+  .page-pdf.pdfP.pdf4{display:grid;grid-template-columns:48% 48%;place-items:center;align-content:center;row-gap:4mm}
+  .page-pdf.pdfP .fiche{width:170mm}
+  .page-pdf.pdfP.pdf4 .fiche{width:95mm}
+  .page-pdf.pdfP .decoupe{border-left:none;border-top:1px dashed #888;height:0;width:96%;align-self:center}
+  .page-pdf.pdfP .conteneur-stats{width:190mm}
 }
 @media screen{
   .page-pdf{background:#fff;box-shadow:0 4px 16px rgba(0,0,0,.15);padding:20px;margin:0 auto 20px;max-width:1200px;
     display:flex;align-items:center;justify-content:space-around;gap:20px;min-height:500px;border-radius:10px}
   .page-pdf.pdf1{justify-content:center}
   .page-pdf.pdf4{display:grid;grid-template-columns:48% 48%;place-items:center;row-gap:16px}
+  .page-pdf.pdfP{flex-direction:column;min-height:700px}
+  .page-pdf.pdfP .fiche{width:70%;max-width:170mm}
+  .page-pdf.pdfP.pdf4{display:grid;grid-template-columns:48% 48%}
+  .page-pdf.pdfP.pdf4 .fiche{width:100%;max-width:96mm}
+  .page-pdf.pdfP .decoupe{border-left:none;border-top:1px dashed #999;width:96%;height:0}
   .fiche{border:2px solid var(--cyan);border-radius:6mm;overflow:hidden;box-shadow:3px 4px 10px rgba(0,0,0,.15);width:48%}
   .fiche h4{background:var(--cyan);color:#000;font-weight:700;text-align:center;padding:12px;font-size:1rem;margin:0}
   table.pdf{width:100%;border-collapse:collapse;font-size:.82rem}
@@ -271,25 +291,49 @@ body.sombre table.questions th{background:#2c383f;color:#dfe6e9}
       <input type="file" id="file-csv-devoir" accept=".csv,.txt" hidden>
     </label>
     <button class="btn secondary" id="btn-csv">Export CSV</button>
-    <select id="opt-eleves-page" title="Élèves par page dans le PDF">
-      <option value="2" selected>2 élèves/page</option>
-      <option value="1">1 élève/page</option>
-      <option value="4">4 élèves/page</option>
-    </select>
-    <select id="opt-font" title="Taille de police du PDF">
-      <option value="7.5">Police 7,5 pt</option>
-      <option value="8.5" selected>Police 8,5 pt</option>
-      <option value="10">Police 10 pt</option>
-    </select>
-    <label class="opt-check"><input type="checkbox" id="opt-stats" checked> Page stats</label>
-    <label class="opt-check"><input type="checkbox" id="opt-remplir" checked> Lignes à compléter</label>
-    <label class="opt-check"><input type="checkbox" id="opt-remarques" checked> Remarque</label>
-    <label class="opt-check"><input type="checkbox" id="opt-decoupe" checked> Trait de découpe</label>
-    <label class="opt-check"><input type="checkbox" id="opt-long" checked> Découpage auto</label>
+    <button class="btn secondary" id="btn-options-pdf">Options PDF ▾</button>
     <button class="btn" id="btn-pdf">Générer le PDF</button>
     <button class="btn secondary" id="btn-theme" title="Thème sombre/clair">◐</button>
   </div>
 </header>
+
+<div id="panneau-pdf" hidden>
+  <h3>Options d'export PDF</h3>
+  <div class="grid2">
+    <div><label>Élèves par page</label>
+      <select id="opt-eleves-page" title="Élèves par page dans le PDF">
+        <option value="2" selected>2 élèves/page</option>
+        <option value="1">1 élève/page</option>
+        <option value="4">4 élèves/page</option>
+      </select></div>
+    <div><label>Orientation</label>
+      <select id="opt-orientation" title="Orientation de la page">
+        <option value="landscape" selected>Paysage</option>
+        <option value="portrait">Portrait</option>
+      </select></div>
+    <div><label>Marges</label>
+      <select id="opt-marges" title="Marges d'impression">
+        <option value="5" selected>Normales (5 mm)</option>
+        <option value="3">Petites (3 mm)</option>
+        <option value="2">Minimales (2 mm)</option>
+      </select></div>
+    <div><label>Taille de police</label>
+      <select id="opt-font" title="Taille de police du PDF">
+        <option value="7.5">7,5 pt</option>
+        <option value="8.5" selected>8,5 pt</option>
+        <option value="10">10 pt</option>
+        <option value="12">12 pt</option>
+      </select></div>
+  </div>
+  <h4>Contenu</h4>
+  <div class="checks-pdf">
+    <label class="opt-check"><input type="checkbox" id="opt-stats" checked> Page de statistiques</label>
+    <label class="opt-check"><input type="checkbox" id="opt-remplir" checked> Lignes à compléter (Réussite / À retravailler)</label>
+    <label class="opt-check"><input type="checkbox" id="opt-remarques" checked> Remarques individuelles</label>
+    <label class="opt-check"><input type="checkbox" id="opt-decoupe" checked> Trait de découpe</label>
+    <label class="opt-check"><input type="checkbox" id="opt-long" checked> Découpage auto (fiches longues)</label>
+  </div>
+</div>
 
 <nav class="onglets">
   <button data-ecran="devoir" class="actif">1 · Devoir &amp; barème</button>
@@ -804,9 +848,10 @@ function construireFiches(){
   const avecRemarques = document.getElementById("opt-remarques").checked;
   const avecDecoupe = document.getElementById("opt-decoupe").checked;
   const auto = document.getElementById("opt-long").checked;
+  const portrait = document.getElementById("opt-orientation").value==="portrait";
   document.documentElement.style.setProperty("--pdf-font", taille+"pt");
-  const avail = parPage===4? 88 : 194;   // hauteur utile d'une fiche (mm)
-  const FICHE_W = parPage===4? 122 : parPage===1? 170 : 140;
+  const avail = portrait? (parPage===1? 280 : 138) : (parPage===4? 88 : 194);
+  const FICHE_W = portrait? (parPage===4? 95 : 170) : (parPage===4? 122 : parPage===1? 170 : 140);
   const donnees = etat.eleves.map(el=>segmentsFiche(el, avecRemplir, avecRemarques));
 
   // préparation de chaque élève : colonnes si trop haut, page dédiée si très long
@@ -854,12 +899,12 @@ function construireFiches(){
   pages.forEach(page=>{
     const div = document.createElement("div");
     if(page.type==="long"){
-      div.className = "page-pdf pdf-long";
+      div.className = "page-pdf pdf-long"+(portrait?" pdfP":"");
       const d = page.info.d;
       const f = ficheDom(d, [d.bodyRows.concat(d.tailRows.map(t=>({h:t})))]);
       div.appendChild(f);
     } else {
-      div.className = "page-pdf pdf"+parPage;
+      div.className = "page-pdf "+(portrait?"pdfP ":"")+"pdf"+parPage;
       page.infos.forEach(info=>{
         const d = info.d;
         const f = info.colonnes? ficheDom(d, info.colonnes)
@@ -870,7 +915,7 @@ function construireFiches(){
       if(parPage===2&&avecDecoupe&&nb===2){
         const dd = document.createElement("div"); dd.className="decoupe"; div.insertBefore(dd, div.children[1]);
       }
-      if(parPage===2&&nb===1){ const filler=document.createElement("div"); filler.style.width="48%"; div.appendChild(filler); }
+      if(parPage===2&&nb===1&&!portrait){ const filler=document.createElement("div"); filler.style.width="48%"; div.appendChild(filler); }
     }
     z.appendChild(div);
   });
@@ -906,7 +951,7 @@ function construirePageStatsPDF(z){
     <tr><td class="crit">Tranche</td>${tranches.map((_,i)=>`<td>${fmt(i*etat.total/10)}–${fmt((i+1)*etat.total/10)}</td>`).join("")}</tr>
     <tr><td class="crit">Copies</td>${tranches.map(n=>`<td>${n}</td>`).join("")}</tr>`;
   const page = document.createElement("div");
-  page.className = "page-pdf pdf1";
+  page.className = "page-pdf "+(document.getElementById("opt-orientation").value==="portrait"?"pdfP ":"")+"pdf1";
   page.innerHTML = `
     <div class="conteneur-stats">
       <h4>${escHtml(etat.titre||"Devoir")} — ${escHtml(etat.classe||"")} · Statistiques de la classe</h4>
@@ -1032,6 +1077,7 @@ document.getElementById("file-csv-devoir").addEventListener("change",e=>{
 });
 
 document.getElementById("btn-pdf").onclick = ()=>{
+  document.getElementById("panneau-pdf").hidden = true;
   if(!etat.eleves.length){ alert("Ajouter d'abord des élèves."); return; }
   if(!totalBareme()){ alert("Définir d'abord le barème."); return; }
   construireFiches();
@@ -1330,6 +1376,26 @@ function construireBilan(){
 }
 
 /* ================= Thème sombre ================= */
+function majPageCSS(){
+  const ori = document.getElementById("opt-orientation").value||"landscape";
+  const m = document.getElementById("opt-marges").value||"5";
+  let st = document.getElementById("style-page");
+  if(!st){ st = document.createElement("style"); st.id="style-page"; document.head.appendChild(st); }
+  st.textContent = `@media print{ @page{ size: A4 ${ori}; margin: ${m}mm; } }`;
+}
+document.getElementById("opt-orientation").addEventListener("change", majPageCSS);
+document.getElementById("opt-marges").addEventListener("change", majPageCSS);
+
+document.getElementById("btn-options-pdf").onclick = (e)=>{
+  const p = document.getElementById("panneau-pdf");
+  p.hidden = !p.hidden;
+  e.stopPropagation();
+};
+document.addEventListener("click", e=>{
+  const p = document.getElementById("panneau-pdf");
+  if(!p.hidden && !p.contains(e.target) && e.target.id!=="btn-options-pdf") p.hidden = true;
+});
+
 document.getElementById("btn-recalc-stats").onclick = ()=>{ construireStats(); };
 document.getElementById("btn-recalc-bilan").onclick = ()=>{ construireBilan(); };
 
@@ -1340,6 +1406,7 @@ document.getElementById("btn-theme").onclick = ()=>{
 
 /* ================= Initialisation ================= */
 (function init(){
+  majPageCSS();
   rafraichirPalettes(); rafraichirClasses(); rafraichirHistorique();
   if(localStorage.getItem("correcteur.theme")==="sombre") document.body.classList.add("sombre");
   const d = lireDevoirs();
