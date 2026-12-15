@@ -109,6 +109,19 @@ table.saisie td input[type=number]{
 }
 table.saisie td input[type=number]:focus{border-color:var(--cyan);background:#fff}
 table.saisie td.tot{background:#eef4f5;font-weight:700;color:var(--bleu);text-align:center}
+table.saisie th.col-nom,table.saisie td.col-nom{position:sticky;left:0;min-width:110px;background:var(--jaune);z-index:4}
+table.saisie th.col-pre,table.saisie td.col-pre{position:sticky;left:110px;min-width:100px;background:var(--jaune);z-index:4}
+table.saisie tbody td.col-nom{background:#fff}
+table.saisie tbody tr:nth-child(even) td.col-nom{background:#fafcfc}
+table.saisie tbody td.col-pre{background:#fff}
+table.saisie tbody tr:nth-child(even) td.col-pre{background:#fafcfc}
+table.saisie th.col-tot,table.saisie td.col-tot{position:sticky;right:90px;min-width:80px;z-index:4}
+table.saisie th.col-note,table.saisie td.col-note{position:sticky;right:0;min-width:90px;z-index:4}
+table.saisie th.col-tot,table.saisie th.col-note{background:var(--jaune)}
+table.saisie td.col-tot{background:#eef4f5}
+table.saisie td.col-note{background:#e6f7fa}
+table.saisie thead th.col-nom,table.saisie thead th.col-pre,table.saisie thead th.col-tot,table.saisie thead th.col-note{z-index:6}
+table.saisie tfoot th{position:sticky;bottom:0;background:var(--jaune);z-index:5}
 table.saisie tr:nth-child(even) td{background:#fafcfc}
 table.saisie td.abs{background:var(--jaune)!important}
 .tot-ligne,.tot-col{font-weight:700;color:var(--bleu)}
@@ -376,24 +389,24 @@ document.getElementById("btn-valider-liste").onclick = ()=>{
 function construireSaisie(){
   const t = document.getElementById("table-saisie");
   const qs = toutesQuestions();
-  let html = "<thead><tr><th rowspan='2'>Nom</th><th rowspan='2'>Prénom</th>";
+  let html = "<thead><tr><th class='col-nom' rowspan='2'>Nom</th><th class='col-pre' rowspan='2'>Prénom</th>";
   etat.exercices.forEach(ex=>{
     html += `<th class="ex-sep" colspan="${ex.questions.length}">${escHtml(ex.nom)} (${fmt(ptsExercice(ex))})</th>`;
   });
-  html += `<th rowspan='2'>Total<br><small>/ ${fmt(totalBareme())}</small></th><th rowspan='2'>Note<br><small>/ ${fmt(etat.total)}</small></th></tr><tr>`;
+  html += `<th class='col-tot' rowspan='2'>Total<br><small>/ ${fmt(totalBareme())}</small></th><th class='col-note' rowspan='2'>Note<br><small>/ ${fmt(etat.total)}</small></th></tr><tr>`;
   etat.exercices.forEach(ex=>ex.questions.forEach(q=>{
     html += `<th class="q-col">${escHtml(q.num)}<small>${escHtml(q.critere)} · ${fmt(q.pts)}</small></th>`;
   }));
   html += "</tr></thead><tbody>";
 
   etat.eleves.forEach((el,i)=>{
-    html += `<tr><td>${escHtml(el.nom)}</td><td>${escHtml(el.prenom)}</td>`;
+    html += `<tr><td class="col-nom">${escHtml(el.nom)}</td><td class="col-pre">${escHtml(el.prenom)}</td>`;
     etat.exercices.forEach(ex=>ex.questions.forEach(q=>{
       const v = el.points[q.id];
       const cls = (v===undefined||v===null)?"abs":"";
       html += `<td class="${cls}"><input type="number" min="0" step="0.25" data-el="${el.id}" data-q="${q.id}" value="${v!==undefined&&v!==null?v:""}" placeholder="—"></td>`;
     }));
-    html += `<td class="tot">${fmt(noteEleve(el))}</td><td class="tot" style="color:${couleurNote(noteSur20(el),etat.total)}">${fmt(noteSur20(el))}</td></tr>`;
+    html += `<td class="tot col-tot">${fmt(noteEleve(el))}</td><td class="tot col-note" style="color:${couleurNote(noteSur20(el),etat.total)}">${fmt(noteSur20(el))}</td></tr>`;
   });
   html += "</tbody>";
 
@@ -432,9 +445,9 @@ document.getElementById("table-saisie").addEventListener("input",e=>{
   if(t.value===""){ if(el.points[q]!==undefined) delete el.points[q]; }
   else el.points[q] = Math.max(0,parseFloat(t.value)||0);
   const tr = t.closest("tr");
-  tr.querySelector("td.tot").textContent = fmt(noteEleve(el));
-  tr.querySelectorAll("td.tot")[1].textContent = fmt(noteSur20(el));
-  tr.querySelectorAll("td.tot")[1].style.color = couleurNote(noteSur20(el),etat.total);
+  tr.querySelector("td.col-tot").textContent = fmt(noteEleve(el));
+  tr.querySelector("td.col-note").textContent = fmt(noteSur20(el));
+  tr.querySelector("td.col-note").style.color = couleurNote(noteSur20(el),etat.total);
   const td = t.closest("td");
   td.classList.toggle("abs", t.value===""||t.value===null);
   // pied de tableau
@@ -582,33 +595,35 @@ document.getElementById("file-json").addEventListener("change",e=>{
 
 /* ---------- Exemple ---------- */
 document.getElementById("btn-demo").onclick = ()=>{
+  const demoEx = [
+    nouvelExercice("EX1",[
+      nouvelleQuestion("A1","Calcul",0.5),
+      nouvelleQuestion("A2","Coef multiplicateur",0.5),
+      nouvelleQuestion("A3a","Suite géométrique",1),
+      nouvelleQuestion("A3b","Suite géométrique",0.5),
+      nouvelleQuestion("A3c","Calcul",0.5),
+      nouvelleQuestion("A4","Limites",1),
+      nouvelleQuestion("B1","Dérivation",1),
+      nouvelleQuestion("B2a","Récurrence",1.5),
+      nouvelleQuestion("B2b","TCM",0.75),
+      nouvelleQuestion("B3","Gendarmes",0.75),
+    ]),
+    nouvelExercice("EX2",[ nouvelleQuestion("1","Variations",2) ]),
+  ];
+  const demoEleves = [
+    ["ROCHER","Maëline",[0.5,0.5,1,0.5,0.5,0.25,0,1,0.5,0,2]],
+    ["DIONIS DU SÉJOUR","Constance",[0.5,0.5,1,0.5,0.5,0.75,1,1.25,0.75,0.5,null]],
+    ["CORNUAULT","Maïwen",[0.5,0.5,1,0.5,0.5,0.75,1,1.5,0.75,0.5,2]],
+    ["AUBERT","Noah",[0.5,0.5,1,0.5,0.5,0.5,1,1,0.5,0.25,1]],
+  ].map(([n,p,vals])=>{
+    const el = nouvelEleve(n,p);
+    demoEx.flatMap(e=>e.questions).forEach((q,i)=>{
+      if(vals[i]!==null&&vals[i]!==undefined) el.points[q.id]=vals[i];
+    });
+    return el;
+  });
   etat = { titre:"DS1 — Suites et fonctions", classe:"TSpé 1", total:10,
-    exercices:[
-      nouvelExercice("EX1",[
-        nouvelleQuestion("A1","Calcul",0.5),
-        nouvelleQuestion("A2","Coef multiplicateur",0.5),
-        nouvelleQuestion("A3a","Suite géométrique",1),
-        nouvelleQuestion("A3b","Suite géométrique",0.5),
-        nouvelleQuestion("A3c","Calcul",0.5),
-        nouvelleQuestion("A4","Limites",1),
-        nouvelleQuestion("B1","Dérivation",1),
-        nouvelleQuestion("B2a","Récurrence",1.5),
-        nouvelleQuestion("B2b","TCM",0.75),
-        nouvelleQuestion("B3","Gendarmes",0.75),
-      ]),
-      nouvelExercice("EX2",[ nouvelleQuestion("1","Variations",2) ]),
-    ],
-    eleves:[
-      ["ROCHER","Maëline",[4.75,0.5,0.5,1,0.5,0.5,0.25,0,1,0.5,0]],
-      ["DIONIS DU SÉJOUR","Constance",[7.25,0.5,0.5,1,0.5,0.5,0.75,1,1.25,0.75,0.5]],
-      ["CORNUAULT","Maïwen",[7.5,0.5,0.5,1,0.5,0.5,0.75,1,1.5,0.75,0.5,1.5]],
-      ["AUBERT","Noah",[6.25,0.5,0.5,1,0.5,0.5,0.5,1,1,0.5,0.25,1]],
-    ].map(([n,p,vals])=>{
-      const el = nouvelEleve(n,p);
-      toutesQuestionsId().forEach((qid,i)=>{ if(vals[i]!==undefined) el.points[qid]=vals[i]; });
-      return el;
-    })
-  };
+    exercices:demoEx, eleves:demoEleves };
   document.getElementById("dev-titre").value=etat.titre;
   document.getElementById("dev-classe").value=etat.classe;
   document.getElementById("dev-total").value=etat.total;
