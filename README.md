@@ -18,7 +18,8 @@ Ouvrir `index.html` dans un navigateur — aucune installation.
 - **Jeux de critères récurrents** : enregistrer/appliquer une palette de critères.
 - **Classes** : enregistrer/importer une liste d'élèves, ou importer un CSV.
 - **Statistiques par élève** : percentile, 3 critères les plus faibles, vue compétences (seuils réglables), moyenne (μ) sur l'histogramme.
-- **Export CSV** du tableau de saisie, et **import CSV** d'un devoir (bouton « Importer CSV » dans l'en-tête) : reconnaît le format exporté par l'application (`Nom;Prénom;questions…;Total;Note`) et reconstruit exercices, questions, critères, élèves et notes (barème déduit du maximum de chaque colonne, note sur X lue dans l'en-tête — à vérifier après import).
+- **Export CSV** du tableau de saisie : `Nom;Prénom;questions…` uniquement (sans colonnes Total/Note ni ligne de réussite), séparateur `;`, nombres à **point décimal** (0.5).
+- **Import CSV** d'un devoir (bouton « Importer CSV » dans l'en-tête) : reconnaît le format exporté par l'application et reconstruit exercices, questions, critères, élèves et notes. Décimales acceptées au format point ou virgule ; le point-virgule (ou tabulation) est le seul séparateur de colonnes. Barème déduit du maximum de chaque colonne — à vérifier après import.
 - **Thème sombre** (bouton ◐).
 
 Sauvegarde/chargement manuel du devoir en JSON également disponible.
