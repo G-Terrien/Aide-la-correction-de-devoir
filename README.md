@@ -21,6 +21,9 @@ Ouvrir `index.html` dans un navigateur — aucune installation.
 - **Export CSV** du tableau de saisie : `Nom;Prénom;questions…` uniquement (sans colonnes Total/Note ni ligne de réussite), séparateur `;`, nombres à **point décimal** (0.5).
 - **Import CSV** d'un devoir (bouton « Importer CSV » dans l'en-tête) : reconnaît le format exporté par l'application et reconstruit exercices, questions, critères, élèves et notes. Décimales acceptées au format point ou virgule ; le point-virgule (ou tabulation) est le seul séparateur de colonnes. Barème déduit du maximum de chaque colonne — à vérifier après import.
 - **Thème sombre** (bouton ◐).
+- **Menu « Fichiers ▾ »** : toutes les opérations de données regroupées (sauvegarde locale, export/import JSON, export/import CSV), avec indicateur du stockage local utilisé et alerte si l'espace approche sa limite.
+- **Remarques auto** (option cochable dans Options PDF) : si l'élève n'a pas de remarque saisie, une remarque est générée à partir de ses critères (« Bien réussi : … À retravailler : … »).
+- **Numéro de version** affiché en bas à gauche et dans le titre de l'onglet.
 - **Bouton « Recalculer »** sur les écrans Statistiques et Bilan de période.
 - **Bouton « Sauvegarde locale »** : sauvegarde immédiate du devoir dans le navigateur, avec message de confirmation ; une sauvegarde locale est aussi déclenchée aux exports JSON et CSV.
 - **PDF** : cadre de fiche plus épais, en-têtes sans critère (nom de l'élève) sur fond noir, page de statistiques visuelle (blocs colorés, cartes par critère avec barres, histogramme). Les questions non traitées s'affichent « non fait ».
