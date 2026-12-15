@@ -227,7 +227,9 @@ table.saisie td.abs{background:var(--jaune)!important}
   <section class="ecran" id="ecran-saisie">
     <h2 class="section">Tableau de saisie</h2>
     <p style="font-size:.85rem;color:var(--gris);margin-bottom:14px">
-      Saisissez les points obtenus. Laisser vide = absent (case jaune). Navigation avec les touches fléchées.
+      Saisissez les points obtenus (<strong>blocage au barème</strong>). Case vide = absent (jaune).
+      <strong>Entrée</strong> = élève suivant · <strong>Ctrl+Entrée</strong> = question suivante · flèches = déplacement ·
+      <strong>double-clic</strong> = barème complet · <strong>clic droit</strong> = absent.
     </p>
     <div class="div-table">
       <table class="saisie" id="table-saisie"></table>
@@ -243,10 +245,10 @@ table.saisie td.abs{background:var(--jaune)!important}
     <h3 class="bloc">Répartition des notes</h3>
     <div id="histogramme" style="display:flex;align-items:flex-end;gap:8px;height:200px;border-bottom:2px solid var(--gris);padding:0 10px"></div>
   </section>
-
-  <!-- ================= ZONE IMPRESSION ================= -->
-  <div id="zone-impression"></div>
 </main>
+
+<!-- ================= ZONE IMPRESSION (hors main : masquée à l'écran, seule à l'impression) ================= -->
+<div id="zone-impression"></div>
 
 <script>
 "use strict";
@@ -404,7 +406,7 @@ function construireSaisie(){
     etat.exercices.forEach(ex=>ex.questions.forEach(q=>{
       const v = el.points[q.id];
       const cls = (v===undefined||v===null)?"abs":"";
-      html += `<td class="${cls}"><input type="number" min="0" step="0.25" data-el="${el.id}" data-q="${q.id}" value="${v!==undefined&&v!==null?v:""}" placeholder="—"></td>`;
+      html += `<td class="${cls}"><input type="number" min="0" max="${q.pts}" step="0.25" data-el="${el.id}" data-q="${q.id}" data-pts="${q.pts}" value="${v!==undefined&&v!==null?v:""}" placeholder="—" title="Barème : ${fmt(q.pts)} pts — double-clic : barème complet · clic droit : absent"></td>`;
     }));
     html += `<td class="tot col-tot">${fmt(noteEleve(el))}</td><td class="tot col-note" style="color:${couleurNote(noteSur20(el),etat.total)}">${fmt(noteSur20(el))}</td></tr>`;
   });
@@ -442,8 +444,13 @@ document.getElementById("table-saisie").addEventListener("input",e=>{
   if(t.tagName!=="INPUT"||t.dataset.q===undefined) return;
   const el = etat.eleves.find(x=>x.id==t.dataset.el);
   const q = +t.dataset.q;
+  const maxPts = parseFloat(t.dataset.pts);
   if(t.value===""){ if(el.points[q]!==undefined) delete el.points[q]; }
-  else el.points[q] = Math.max(0,parseFloat(t.value)||0);
+  else{
+    let v = Math.max(0,parseFloat(t.value)||0);
+    if(maxPts!==undefined && v>maxPts){ v = maxPts; t.value = v; t.style.background="#ffe9e9"; setTimeout(()=>t.style.background="",600); }
+    el.points[q] = v;
+  }
   const tr = t.closest("tr");
   tr.querySelector("td.col-tot").textContent = fmt(noteEleve(el));
   tr.querySelector("td.col-note").textContent = fmt(noteSur20(el));
@@ -456,8 +463,24 @@ document.getElementById("table-saisie").addEventListener("input",e=>{
   const fth = foot[cellIndex];
   if(fth){ const s=statQuestion(trouverQ(q)); fth.innerHTML = fmt(s.pct)+"%"+`<span class="pct-bar"><div style="width:${s.pct}%;background:${couleurPct(s.pct)}"></div></span>`; }
 });
+document.getElementById("table-saisie").addEventListener("dblclick",e=>{
+  const t=e.target;
+  if(t.tagName!=="INPUT"||t.dataset.q===undefined) return;
+  t.value = t.dataset.pts;
+  t.dispatchEvent(new Event("input",{bubbles:true}));
+});
+document.getElementById("table-saisie").addEventListener("contextmenu",e=>{
+  const t=e.target;
+  if(t.tagName!=="INPUT"||t.dataset.q===undefined) return;
+  e.preventDefault();
+  if(t.value==="") return;
+  t.value = "";
+  t.dispatchEvent(new Event("input",{bubbles:true}));
+});
 document.getElementById("table-saisie").addEventListener("keydown",e=>{
   if(!["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Enter"].includes(e.key)) return;
+  if(e.key==="Enter"&&!e.ctrlKey&&!e.shiftKey) e.key="ArrowDown";
+  else if(e.key==="Enter"&&(e.ctrlKey||e.shiftKey)) e.key="ArrowRight";
   const inputs=[...document.querySelectorAll("#table-saisie tbody input")];
   const i=inputs.indexOf(e.target);
   if(i<0) return;
@@ -487,18 +510,28 @@ function construireStats(){
 
   const c = document.getElementById("stats-questions");
   c.innerHTML = "";
-  etat.exercices.forEach(ex=>{
-    ex.questions.forEach(q=>{
-      const s = statQuestion(q);
-      const carte = document.createElement("div");
-      carte.className = "carte";
-      carte.innerHTML = `
-        <div class="titre">${escHtml(ex.nom)} · Question ${escHtml(q.num)} — ${escHtml(q.critere)}</div>
-        <div class="pct" style="color:${couleurPct(s.pct)}">${fmt(s.pct)}%</div>
-        <div class="barre"><div style="width:${s.pct}%;background:${couleurPct(s.pct)}"></div></div>
-        <div class="detail">Moyenne : ${fmt(s.moyenne)} / ${fmt(q.pts)} · ${s.presents} réponse(s) · ${s.absents} absent(s)</div>`;
-      c.appendChild(carte);
-    });
+  const groupes = {};
+  toutesQuestions().forEach(q=>{
+    const cle = (q.critere||"").trim()||"(sans critère)";
+    if(!groupes[cle]) groupes[cle] = {critere:cle,pts:0,obtenu:0,baremeRepondu:0,presents:0,absents:0,qs:[]};
+    const g = groupes[cle];
+    g.pts += q.pts; g.qs.push(q.num);
+    const s = statQuestion(q);
+    g.obtenu += s.moyenne*s.presents;
+    g.baremeRepondu += s.presents*q.pts;
+    g.presents += s.presents; g.absents += s.absents;
+  });
+  Object.values(groupes).forEach(g=>{
+    const moyenne = g.baremeRepondu? g.obtenu/g.baremeRepondu*g.pts : 0;
+    const pct = g.baremeRepondu? g.obtenu/g.baremeRepondu*100 : 0;
+    const carte = document.createElement("div");
+    carte.className = "carte";
+    carte.innerHTML = `
+      <div class="titre">${escHtml(g.critere)} <small style="font-weight:400;color:#6b7280">(${g.qs.join(", ")})</small></div>
+      <div class="pct" style="color:${couleurPct(pct)}">${fmt(pct)}%</div>
+      <div class="barre"><div style="width:${pct}%;background:${couleurPct(pct)}"></div></div>
+      <div class="detail">Moyenne par copie : ${fmt(moyenne)} / ${fmt(g.pts)} pts · ${g.presents} réponse(s) · ${g.absents} absent(s)</div>`;
+    c.appendChild(carte);
   });
 
   // histogramme des notes
@@ -611,10 +644,12 @@ document.getElementById("btn-demo").onclick = ()=>{
     nouvelExercice("EX2",[ nouvelleQuestion("1","Variations",2) ]),
   ];
   const demoEleves = [
-    ["ROCHER","Maëline",[0.5,0.5,1,0.5,0.5,0.25,0,1,0.5,0,2]],
-    ["DIONIS DU SÉJOUR","Constance",[0.5,0.5,1,0.5,0.5,0.75,1,1.25,0.75,0.5,null]],
-    ["CORNUAULT","Maïwen",[0.5,0.5,1,0.5,0.5,0.75,1,1.5,0.75,0.5,2]],
-    ["AUBERT","Noah",[0.5,0.5,1,0.5,0.5,0.5,1,1,0.5,0.25,1]],
+    ["PAYET","Dimitri",[0.5,0.5,1,0.5,0.5,0.25,0,1,0.5,0,2]],
+    ["THAUVIN","Florian",[0.5,0.5,1,0.5,0.5,0.75,1,1.25,0.75,0.5,null]],
+    ["MANDANDA","Steve",[0.5,0.5,1,0.5,0.5,0.75,1,1.5,0.75,0.5,2]],
+    ["VALBUENA","Mathieu",[0.5,0.5,1,0.5,0.5,0.5,1,1,0.5,0.25,1]],
+    ["RONGIER","Valentin",[0.5,0,1,0.5,0.25,0.5,0.75,0.75,0.25,0.75,1.5]],
+    ["MBEMBA","Chancel",[0.5,0.5,0.5,0.25,0.25,0,0.5,0.5,0.25,0,1]],
   ].map(([n,p,vals])=>{
     const el = nouvelEleve(n,p);
     demoEx.flatMap(e=>e.questions).forEach((q,i)=>{
