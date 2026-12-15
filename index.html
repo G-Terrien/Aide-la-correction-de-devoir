@@ -141,16 +141,37 @@ table.saisie td.abs{background:var(--jaune)!important}
 .carte .barre > div{height:100%;border-radius:5px}
 .carte .detail{font-size:.8rem;color:var(--gris)}
 
-/* ============ Impression : 1 fiche par élève, 2 par page A4 paysage ============ */
+header .actions select{width:auto;padding:7px 10px;font-size:.85rem}
+header .actions .opt-check{display:flex;align-items:center;gap:6px;font-size:.85rem;color:var(--bleu);
+  font-weight:600;background:#fff;border:2px solid var(--cyan);border-radius:8px;padding:6px 10px;cursor:pointer}
+header .actions .opt-check input{accent-color:var(--cyan-dark)}
+.pdf-stats{width:100%;border-collapse:collapse;font-size:var(--pdf-font,8.5pt);margin-top:4mm}
+.pdf-stats th{background:#ffffcc;border:.5pt solid #000;padding:2mm;font-weight:700}
+.pdf-stats td{border:.5pt solid #000;padding:1.6mm 2.5mm;text-align:center}
+.pdf-stats td.crit{text-align:left;padding-left:3mm}
+.pdf-stats tr.titre td{background:#111;color:#fff;font-weight:700;text-align:left;padding-left:3mm}
+.page-pdf .conteneur-stats{width:250mm;border:1.5px solid #00d4e6;border-radius:6mm;overflow:hidden;
+  box-shadow:5mm 6mm 12mm rgba(0,0,0,.35)}
+.page-pdf .conteneur-stats h4{background:#00d4e6;color:#000;font-weight:700;text-align:center;padding:4mm;font-size:11pt;margin:0}
+
+/* ============ Impression : fiches élèves (1, 2 ou 4 par page) ============ */
 #zone-impression{display:none}
 @media print{
   body > *:not(#zone-impression){display:none!important}
   #zone-impression{display:block!important}
   @page{size:A4 landscape;margin:5mm}
-  .page-pdf{width:292mm;height:200mm;display:flex;align-items:center;justify-content:space-around;page-break-after:always}
-  .fiche{border:1.5px solid #00d4e6;border-radius:6mm;overflow:hidden;box-shadow:3px 4px 8px rgba(0,0,0,.2);width:140mm}
+  .page-pdf{width:292mm;height:200mm;display:flex;align-items:center;justify-content:space-around;gap:6mm;page-break-after:always}
+  .page-pdf.pdf1{justify-content:center}
+  .page-pdf.pdf4{display:grid;grid-template-columns:48% 48%;place-items:center;align-content:center;row-gap:4mm}
+  .fiche{border:1.5px solid #00d4e6;border-radius:6mm;overflow:hidden;width:140mm;
+    box-shadow:5mm 6mm 12mm rgba(0,0,0,.35);outline:1px solid rgba(0,0,0,.08)}
   .fiche h4{background:#00d4e6;color:#000;font-weight:700;text-align:center;padding:4mm;font-size:11pt;margin:0}
-  table.pdf{width:100%;border-collapse:collapse;font-size:8.5pt}
+  table.pdf{width:100%;border-collapse:collapse;font-size:var(--pdf-font,8.5pt)}
+  .page-pdf.pdf1 .fiche{width:170mm}
+  .page-pdf.pdf4 .fiche{width:122mm}
+  .page-pdf.pdf4 .fiche h4{padding:2mm;font-size:9pt}
+  .page-pdf.pdf4 table.pdf th{padding:.8mm 1.5mm}
+  .page-pdf.pdf4 table.pdf td{padding:.7mm 1.5mm}
   table.pdf th{background:#ffffcc;border:.5pt solid #000;padding:1.5mm 2mm;font-weight:700}
   table.pdf td{border:.5pt solid #000;padding:1.2mm 2mm;text-align:center}
   table.pdf td.crit,table.pdf td.q{text-align:left;padding-left:3mm}
@@ -162,6 +183,8 @@ table.saisie td.abs{background:var(--jaune)!important}
 @media screen{
   .page-pdf{background:#fff;box-shadow:0 4px 16px rgba(0,0,0,.15);padding:20px;margin:0 auto 20px;max-width:1200px;
     display:flex;align-items:center;justify-content:space-around;gap:20px;min-height:500px;border-radius:10px}
+  .page-pdf.pdf1{justify-content:center}
+  .page-pdf.pdf4{display:grid;grid-template-columns:48% 48%;place-items:center;row-gap:16px}
   .fiche{border:2px solid var(--cyan);border-radius:6mm;overflow:hidden;box-shadow:3px 4px 10px rgba(0,0,0,.15);width:48%}
   .fiche h4{background:var(--cyan);color:#000;font-weight:700;text-align:center;padding:12px;font-size:1rem;margin:0}
   table.pdf{width:100%;border-collapse:collapse;font-size:.82rem}
@@ -184,6 +207,18 @@ table.saisie td.abs{background:var(--jaune)!important}
     <label class="btn secondary" style="display:inline-block">Charger
       <input type="file" id="file-json" accept=".json" hidden>
     </label>
+    <button class="btn secondary" id="btn-csv">Export CSV</button>
+    <select id="opt-eleves-page" title="Élèves par page dans le PDF">
+      <option value="2" selected>2 élèves/page</option>
+      <option value="1">1 élève/page</option>
+      <option value="4">4 élèves/page</option>
+    </select>
+    <select id="opt-font" title="Taille de police du PDF">
+      <option value="7.5">Police 7,5 pt</option>
+      <option value="8.5" selected>Police 8,5 pt</option>
+      <option value="10">Police 10 pt</option>
+    </select>
+    <label class="opt-check"><input type="checkbox" id="opt-stats" checked> Page stats</label>
     <button class="btn" id="btn-pdf">Générer le PDF</button>
   </div>
 </header>
@@ -556,12 +591,16 @@ function construireStats(){
 function construireFiches(){
   const z = document.getElementById("zone-impression");
   z.innerHTML = "";
+  const parPage = parseInt(document.getElementById("opt-eleves-page").value)||2;
+  const taille = parseFloat(document.getElementById("opt-font").value)||8.5;
+  const avecStats = document.getElementById("opt-stats").checked;
+  z.style.setProperty("--pdf-font", taille+"pt");
   const qsParEx = etat.exercices.map(ex=>({ex,qs:ex.questions}));
   const pages = [];
-  for(let i=0;i<etat.eleves.length;i+=2) pages.push(etat.eleves.slice(i,i+2));
+  for(let i=0;i<etat.eleves.length;i+=parPage) pages.push(etat.eleves.slice(i,i+parPage));
   pages.forEach(page=>{
     const div = document.createElement("div");
-    div.className = "page-pdf";
+    div.className = "page-pdf pdf"+parPage;
     page.forEach(el=>{
       const f = document.createElement("div");
       f.className = "fiche";
@@ -586,10 +625,87 @@ function construireFiches(){
         </table>`;
       div.appendChild(f);
     });
-    if(page.length===1){ const filler=document.createElement("div"); filler.style.width="48%"; div.appendChild(filler); }
+    if(page.length===1&&parPage===2){ const filler=document.createElement("div"); filler.style.width="48%"; div.appendChild(filler); }
     z.appendChild(div);
   });
+  if(avecStats) construirePageStatsPDF(z);
 }
+
+function construirePageStatsPDF(z){
+  const presents = etat.eleves.filter(el=>toutesQuestions().some(q=>!absent(el,q.id)));
+  const notes = presents.map(noteSur20);
+  const moyenne = notes.length? notes.reduce((a,b)=>a+b,0)/notes.length : 0;
+  // regroupement par critère
+  const groupes = {};
+  toutesQuestions().forEach(q=>{
+    const cle = (q.critere||"").trim()||"(sans critère)";
+    if(!groupes[cle]) groupes[cle] = {critere:cle,pts:0,obtenu:0,baremeRepondu:0,absents:0,qs:[]};
+    const g = groupes[cle];
+    g.pts += q.pts; g.qs.push(q.num);
+    const st = statQuestion(q);
+    g.obtenu += st.moyenne*st.presents;
+    g.baremeRepondu += st.presents*q.pts;
+    g.absents += st.absents;
+  });
+  let rowsCrit = "";
+  Object.values(groupes).forEach(g=>{
+    const pct = g.baremeRepondu? g.obtenu/g.baremeRepondu*100 : 0;
+    const moy = g.baremeRepondu? g.obtenu/g.baremeRepondu*g.pts : 0;
+    rowsCrit += `<tr><td class="crit">${escHtml(g.critere)}</td><td>${g.qs.join(", ")}</td><td>${fmt(g.pts)}</td><td>${fmt(moy)}</td><td>${fmt(pct)} %</td><td>${g.absents}</td></tr>`;
+  });
+  // répartition des notes par tranche
+  const nT = 10, tranches = new Array(nT).fill(0);
+  notes.forEach(n=>{ tranches[Math.min(nT-1,Math.floor(n/etat.total*nT))]++; });
+  const ligne = `<tr class="titre"><td colspan="6">Répartition des notes (par tranche de ${fmt(etat.total/10)})</td></tr>
+    <tr><td class="crit">Tranche</td>${tranches.map((_,i)=>`<td>${fmt(i*etat.total/10)}–${fmt((i+1)*etat.total/10)}</td>`).join("")}</tr>
+    <tr><td class="crit">Copies</td>${tranches.map(n=>`<td>${n}</td>`).join("")}</tr>`;
+  const page = document.createElement("div");
+  page.className = "page-pdf pdf1";
+  page.innerHTML = `
+    <div class="conteneur-stats">
+      <h4>${escHtml(etat.titre||"Devoir")} — ${escHtml(etat.classe||"")} · Statistiques de la classe</h4>
+      <table class="pdf-stats">
+        <tr><td class="crit" style="width:40mm">Moyenne de classe</td><td colspan="5"><strong>${fmt(moyenne)} / ${fmt(etat.total)}</strong> · ${presents.length} copie(s) corrigée(s)</td></tr>
+        <tr class="titre"><td colspan="6">Réussite par critère</td></tr>
+        <tr><th style="text-align:left">Critère</th><th>Questions</th><th>Barème total</th><th>Moyenne/copie</th><th>Réussite</th><th>Absents</th></tr>
+        ${rowsCrit}
+        ${ligne}
+      </table>
+    </div>`;
+  z.appendChild(page);
+}
+
+document.getElementById("btn-csv").onclick = ()=>{
+  if(!etat.eleves.length){ alert("Aucun élève à exporter."); return; }
+  const SEP = ";";
+  const csv = [];
+  const entete2 = ["Nom","Prénom"];
+  etat.exercices.forEach(ex=>ex.questions.forEach(q=>{
+    entete2.push((ex.nom+" "+(q.num||"")+(q.critere?" ("+q.critere+")":"")).trim());
+  }));
+  entete2.push("Total", "Note / "+fmt(etat.total));
+  csv.push(entete2.map(c=>'"'+c.replace(/"/g,'""')+'"').join(SEP));
+  etat.eleves.forEach(el=>{
+    const ligne = ['"'+el.nom.replace(/"/g,'""')+'"','"'+(el.prenom||"").replace(/"/g,'""')+'"'];
+    etat.exercices.forEach(ex=>ex.questions.forEach(q=>{
+      const v = el.points[q.id];
+      ligne.push(v===undefined||v===null? "":fmt(v));
+    }));
+    ligne.push(fmt(noteEleve(el)), fmt(noteSur20(el)));
+    csv.push(ligne.join(SEP));
+  });
+  // ligne stats de réussite par question
+  const statLigne = ["Réussite / question",""];
+  etat.exercices.forEach(ex=>ex.questions.forEach(q=>{
+    statLigne.push(fmt(statQuestion(q).pct)+" %");
+  }));
+  csv.push(statLigne.join(SEP));
+  const blob = new Blob(["\uFEFF"+csv.join("\r\n")],{type:"text/csv;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = (etat.titre||"devoir").replace(/[^\w\-]+/g,"_")+".csv";
+  a.click(); URL.revokeObjectURL(a.href);
+};
 
 document.getElementById("btn-pdf").onclick = ()=>{
   if(!etat.eleves.length){ alert("Ajouter d'abord des élèves."); return; }
