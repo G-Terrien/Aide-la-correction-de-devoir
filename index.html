@@ -154,6 +154,32 @@ header .actions .opt-check input{accent-color:var(--cyan-dark)}
   box-shadow:5mm 6mm 12mm rgba(0,0,0,.35)}
 .page-pdf .conteneur-stats h4{background:#00d4e6;color:#000;font-weight:700;text-align:center;padding:4mm;font-size:11pt;margin:0}
 
+body.sombre{background:#1b2327;color:#dfe6e9}
+body.sombre header,body.sombre section.ecran,body.sombre .carte,body.sombre .fiche{background:#242e33}
+body.sombre h1,body.sombre h2.section,body.sombre h3.bloc,body.sombre nav.onglets button{color:#dfe6e9}
+body.sombre .btn.secondary{background:#242e33;color:var(--cyan);border-color:var(--cyan)}
+body.sombre .btn.secondary:hover{background:#1b2327}
+body.sombre input,body.sombre select,body.sorum textarea,body.sombre header .actions .opt-check{background:#2c383f;color:#dfe6e9;border-color:#3d4a52}
+body.sombre .exercice{background:#242e33}
+body.sombre .exercice > .titre-ex,body.sombre table.saisie thead th{color:#000}
+body.sombre table.saisie tbody td.col-nom,body.sombre table.saisie tbody td.col-pre{background:#242e33}
+body.sombre table.saisie tbody tr:nth-child(even) td.col-nom,body.sombre table.saisie tbody tr:nth-child(even) td.col-pre{background:#2a353c}
+body.sombre table.saisie td input[type=number]{background:#202a30;color:#dfe6e9}
+body.sombre table.questions th{background:#2c383f;color:#dfe6e9}
+.chip{display:inline-block;padding:2px 10px;border-radius:12px;font-size:.72rem;font-weight:700;color:#fff}
+.chip.maitrise{background:#27ae60}
+.chip.fragile{background:#f39c12}
+.chip.reprise{background:#c0392b}
+.chip.abs{background:#6b7280}
+#zone-bilan .bilan-table,#zone-eleves-stats table{width:100%;border-collapse:collapse;font-size:.85rem}
+#zone-bilan .bilan-table th,#zone-bilan .bilan-table td,#zone-eleves-stats th,#zone-eleves-stats td{border:1px solid #d8e0e2;padding:5px 9px;text-align:center}
+#zone-bilan .bilan-table th,#zone-eleves-stats th{background:#eef4f5;color:var(--bleu)}
+#zone-bilan .bilan-table td.crit,#zone-eleves-stats td.g{text-align:left}
+.decoupe{border-left:1px dashed #999;height:96%;align-self:center}
+#histo-wrap{position:relative}
+#histo-moy{position:absolute;top:-8px;bottom:18px;border-left:3px solid var(--rouge);z-index:2}
+#histo-moy span{position:absolute;top:-22px;left:-14px;font-size:.75rem;color:var(--rouge);font-weight:700}
+
 /* ============ Impression : fiches élèves (1, 2 ou 4 par page) ============ */
 #zone-impression{display:none}
 @media print{
@@ -209,12 +235,18 @@ header .actions .opt-check input{accent-color:var(--cyan-dark)}
 
 <header>
   <div class="logo">√</div>
+  <select id="hist-devoirs" title="Devoirs sauvegardés" style="width:auto"></select>
+  <button class="btn small secondary" id="btn-nouveau">Nouveau</button>
+  <button class="btn small danger" id="btn-suppr-devoir">Supprimer</button>
   <h1>Correcteur<small id="sous-titre">Aide à la correction — G. Terrien</small></h1>
   <div class="actions">
     <button class="btn secondary" id="btn-demo">Exemple</button>
     <button class="btn secondary" id="btn-json">Sauvegarder (JSON)</button>
     <label class="btn secondary" style="display:inline-block">Charger
       <input type="file" id="file-json" accept=".json" hidden>
+    </label>
+    <label class="btn secondary" style="display:inline-block">Importer CSV
+      <input type="file" id="file-csv-devoir" accept=".csv,.txt" hidden>
     </label>
     <button class="btn secondary" id="btn-csv">Export CSV</button>
     <select id="opt-eleves-page" title="Élèves par page dans le PDF">
@@ -228,7 +260,11 @@ header .actions .opt-check input{accent-color:var(--cyan-dark)}
       <option value="10">Police 10 pt</option>
     </select>
     <label class="opt-check"><input type="checkbox" id="opt-stats" checked> Page stats</label>
+    <label class="opt-check"><input type="checkbox" id="opt-remplir" checked> Lignes à compléter</label>
+    <label class="opt-check"><input type="checkbox" id="opt-remarques" checked> Remarque</label>
+    <label class="opt-check"><input type="checkbox" id="opt-decoupe" checked> Trait de découpe</label>
     <button class="btn" id="btn-pdf">Générer le PDF</button>
+    <button class="btn secondary" id="btn-theme" title="Thème sombre/clair">◐</button>
   </div>
 </header>
 
@@ -236,6 +272,7 @@ header .actions .opt-check input{accent-color:var(--cyan-dark)}
   <button data-ecran="devoir" class="actif">1 · Devoir &amp; barème</button>
   <button data-ecran="saisie">2 · Saisie des notes</button>
   <button data-ecran="stats">3 · Statistiques</button>
+  <button data-ecran="bilan">4 · Bilan de période</button>
 </nav>
 
 <main>
@@ -252,10 +289,25 @@ header .actions .opt-check input{accent-color:var(--cyan-dark)}
     <div id="liste-exercices"></div>
     <button class="btn" id="btn-add-ex">+ Ajouter un exercice</button>
 
+    <h3 class="bloc">Mes critères récurrents</h3>
+    <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:18px">
+      <div><label>Nom du jeu de critères</label><input type="text" id="palette-nom" placeholder="Terminale spécialité" style="width:220px"></div>
+      <button class="btn" id="btn-save-palette">+ Enregistrer le jeu actuel</button>
+      <select id="select-palette" style="width:auto"><option value="">— appliquer un jeu —</option></select>
+      <button class="btn secondary" id="btn-apply-palette">Appliquer</button>
+      <button class="btn danger" id="btn-del-palette">Supprimer</button>
+    </div>
+
     <h3 class="bloc">Élèves</h3>
     <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
       <div><label>Nom</label><input type="text" id="el-nom" placeholder="Nom"></div>
       <div><label>Prénom</label><input type="text" id="el-prenom" placeholder="Prénom"></div>
+      <select id="select-classe" style="width:auto"><option value="">— classe enregistrée —</option></select>
+      <button class="btn secondary" id="btn-import-classe">Importer la classe</button>
+      <button class="btn secondary" id="btn-save-classe">Enregistrer cette classe</button>
+      <label class="btn secondary" style="display:inline-block">Importer un CSV
+        <input type="file" id="file-csv-eleves" accept=".csv,.txt" hidden>
+      </label>
       <button class="btn" id="btn-add-eleve">+ Ajouter l'élève</button>
       <button class="btn secondary" id="btn-add-classe-eleve">Coller une liste (NOM;Prénom par ligne)</button>
     </div>
@@ -287,7 +339,27 @@ header .actions .opt-check input{accent-color:var(--cyan-dark)}
     <div class="grid3" id="stats-generales" style="margin-bottom:22px"></div>
     <div class="stat-cartes" id="stats-questions"></div>
     <h3 class="bloc">Répartition des notes</h3>
-    <div id="histogramme" style="display:flex;align-items:flex-end;gap:8px;height:200px;border-bottom:2px solid var(--gris);padding:0 10px"></div>
+    <div id="histo-wrap">
+      <div id="histogramme" style="display:flex;align-items:flex-end;gap:8px;height:200px;border-bottom:2px solid var(--gris);padding:0 10px"></div>
+      <div id="histo-moy"><span>μ</span></div>
+    </div>
+
+    <h3 class="bloc">Par élève</h3>
+    <div style="display:flex;gap:14px;align-items:flex-end;margin-bottom:10px;font-size:.85rem">
+      <div><label>Seuil maîtrisé (%)</label><input type="number" id="seuil-maitrise" value="70" min="0" max="100" style="width:90px"></div>
+      <div><label>Seuil fragile (%)</label><input type="number" id="seuil-fragile" value="40" min="0" max="100" style="width:90px"></div>
+      <div style="color:var(--gris)">% de réussite par critère : <span class="chip maitrise">≥ maîtrisé</span> <span class="chip fragile">≥ fragile</span> <span class="chip reprise">sinon à reprendre</span></div>
+    </div>
+    <div class="div-table" style="margin-bottom:22px"><table id="table-par-eleve"></table></div>
+  </section>
+
+  <!-- ================= ÉCRAN 4 : BILAN DE PÉRIODE ================= -->
+  <section class="ecran" id="ecran-bilan">
+    <h2 class="section">Bilan de période — tous les devoirs</h2>
+    <p style="font-size:.85rem;color:var(--gris);margin-bottom:14px">
+      Récapitulatif des critères à travers tous les devoirs sauvegardés (stockage local du navigateur).
+    </p>
+    <div id="zone-bilan"></div>
   </section>
 </main>
 
@@ -329,6 +401,7 @@ function afficherEcran(nom){
   document.querySelectorAll("section.ecran").forEach(s=>s.classList.toggle("actif",s.id==="ecran-"+nom));
   if(nom==="saisie") construireSaisie();
   if(nom==="stats") construireStats();
+  if(nom==="bilan") construireBilan();
 }
 
 /* ---------- Écran 1 : devoir ---------- */
@@ -371,6 +444,7 @@ function rafraichirDevoir(){
       ? `<strong style="color:${BLEU}">${etat.eleves.length}</strong> élève(s) · barème total : <strong style="color:${BLEU}">${fmt(totalBareme())}</strong> pts` + (Math.abs(totalBareme()-etat.total)>0.001&&totalBareme()>0?` <span style="color:var(--rouge)">(≠ note sur ${fmt(etat.total)})</span>`:"")
       : "Aucun élève pour le moment.";
   majSousTitre();
+  sauverDevoir();
 }
 function majSousTitre(){
   document.getElementById("sous-titre").textContent =
@@ -439,7 +513,7 @@ function construireSaisie(){
   etat.exercices.forEach(ex=>{
     html += `<th class="ex-sep" colspan="${ex.questions.length}">${escHtml(ex.nom)} (${fmt(ptsExercice(ex))})</th>`;
   });
-  html += `<th class='col-tot' rowspan='2'>Total<br><small>/ ${fmt(totalBareme())}</small></th><th class='col-note' rowspan='2'>Note<br><small>/ ${fmt(etat.total)}</small></th></tr><tr>`;
+  html += `<th class='col-tot' rowspan='2'>Total<br><small>/ ${fmt(totalBareme())}</small></th><th class='col-note' rowspan='2'>Note<br><small>/ ${fmt(etat.total)}</small></th><th rowspan='2' style='min-width:170px'>Remarque</th><th rowspan='2'>Tout<br>abs.</th></tr><tr>`;
   etat.exercices.forEach(ex=>ex.questions.forEach(q=>{
     html += `<th class="q-col">${escHtml(q.num)}<small>${escHtml(q.critere)} · ${fmt(q.pts)}</small></th>`;
   }));
@@ -452,7 +526,9 @@ function construireSaisie(){
       const cls = (v===undefined||v===null)?"abs":"";
       html += `<td class="${cls}"><input type="number" min="0" max="${q.pts}" step="0.25" data-el="${el.id}" data-q="${q.id}" data-pts="${q.pts}" value="${v!==undefined&&v!==null?v:""}" placeholder="—" title="Barème : ${fmt(q.pts)} pts — double-clic : barème complet · clic droit : absent"></td>`;
     }));
-    html += `<td class="tot col-tot">${fmt(noteEleve(el))}</td><td class="tot col-note" style="color:${couleurNote(noteSur20(el),etat.total)}">${fmt(noteSur20(el))}</td></tr>`;
+    html += `<td class="tot col-tot">${fmt(noteEleve(el))}</td><td class="tot col-note" style="color:${couleurNote(noteSur20(el),etat.total)}">${fmt(noteSur20(el))}</td>`;
+    html += `<td><input type="text" class="rem" data-el="${el.id}" value="${escHtml(el.remarque||"")}" placeholder="Remarque individuelle…"></td>`;
+    html += `<td><button class="btn small secondary" data-absall="${el.id}" title="Marquer absent à tout le devoir">abs.</button></td></tr>`;
   });
   html += "</tbody>";
 
@@ -501,11 +577,26 @@ document.getElementById("table-saisie").addEventListener("input",e=>{
   tr.querySelector("td.col-note").style.color = couleurNote(noteSur20(el),etat.total);
   const td = t.closest("td");
   td.classList.toggle("abs", t.value===""||t.value===null);
+  sauverDevoir();
   // pied de tableau
   const cellIndex = [...tr.querySelectorAll("input")].indexOf(t)+2;
   const foot = document.querySelectorAll("#table-saisie tfoot th");
   const fth = foot[cellIndex];
   if(fth){ const s=statQuestion(trouverQ(q)); fth.innerHTML = fmt(s.pct)+"%"+`<span class="pct-bar"><div style="width:${s.pct}%;background:${couleurPct(s.pct)}"></div></span>`; }
+});
+document.getElementById("table-saisie").addEventListener("input",e=>{
+  const t=e.target;
+  if(t.classList.contains("rem")&&t.dataset.el!==undefined){
+    const el = etat.eleves.find(x=>x.id==t.dataset.el);
+    if(el){ el.remarque = t.value; sauverDevoir(); }
+  }
+});
+document.getElementById("table-saisie").addEventListener("click",e=>{
+  const t=e.target;
+  if(t.dataset.absall!==undefined){
+    const el = etat.eleves.find(x=>x.id==t.dataset.absall);
+    if(el){ etat.exercices.forEach(ex=>ex.questions.forEach(q=>{ delete el.points[q.id]; })); construireSaisie(); sauverDevoir(); }
+  }
 });
 document.getElementById("table-saisie").addEventListener("dblclick",e=>{
   const t=e.target;
@@ -522,6 +613,11 @@ document.getElementById("table-saisie").addEventListener("contextmenu",e=>{
   t.dispatchEvent(new Event("input",{bubbles:true}));
 });
 document.getElementById("table-saisie").addEventListener("keydown",e=>{
+  const t=e.target;
+  if(t.tagName==="INPUT"&&t.dataset.q!==undefined){
+    if(e.key==="a"&&!e.ctrlKey&&!e.altKey){ e.preventDefault(); t.value=""; t.dispatchEvent(new Event("input",{bubbles:true})); return; }
+    if(e.key==="m"&&!e.ctrlKey&&!e.altKey){ e.preventDefault(); t.value=t.dataset.pts; t.dispatchEvent(new Event("input",{bubbles:true})); return; }
+  }
   if(!["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Enter"].includes(e.key)) return;
   if(e.key==="Enter"&&!e.ctrlKey&&!e.shiftKey) e.key="ArrowDown";
   else if(e.key==="Enter"&&(e.ctrlKey||e.shiftKey)) e.key="ArrowRight";
@@ -578,6 +674,15 @@ function construireStats(){
     c.appendChild(carte);
   });
 
+  // trait vertical de la moyenne sur l'histogramme
+  const hm = document.getElementById("histo-moy");
+  hm.style.display = notes.length? "block":"none";
+  hm.style.left = `calc(10px + ${moyenne/etat.total} * (100% - 20px))`;
+  hm.querySelector("span").textContent = "μ = "+fmt(moyenne);
+
+  // tableau par élève : percentile + critères faibles + vue compétences
+  construireParEleve(notes, moyenne);
+
   // histogramme des notes
   const h = document.getElementById("histogramme");
   h.innerHTML = "";
@@ -603,6 +708,9 @@ function construireFiches(){
   const parPage = parseInt(document.getElementById("opt-eleves-page").value)||2;
   const taille = parseFloat(document.getElementById("opt-font").value)||8.5;
   const avecStats = document.getElementById("opt-stats").checked;
+  const avecRemplir = document.getElementById("opt-remplir").checked;
+  const avecRemarques = document.getElementById("opt-remarques").checked;
+  const avecDecoupe = document.getElementById("opt-decoupe").checked;
   z.style.setProperty("--pdf-font", taille+"pt");
   const qsParEx = etat.exercices.map(ex=>({ex,qs:ex.questions}));
   const pages = [];
@@ -630,12 +738,16 @@ function construireFiches(){
           <thead><tr><th>Critères</th><th>Question</th><th>Barème</th><th>${escHtml(el.nom)} ${escHtml(el.prenom)}</th></tr></thead>
           <tbody>${rows}
           <tr class="note"><td class="crit"></td><td class="q">Note</td><td>${fmt(totalBareme())}</td><td>${absNote?"abs.":fmt(note)+" / "+fmt(etat.total)}</td></tr>
-          <tr class="remplir"><td class="crit"></td><td class="crit">Réussite :</td><td colspan="2" class="ligne-remplir"></td></tr>
-          <tr class="remplir"><td class="crit"></td><td class="crit">À retravailler :</td><td colspan="2" class="ligne-remplir"></td></tr>
+          ${avecRemplir?`<tr class="remplir"><td class="crit"></td><td class="crit">Réussite :</td><td colspan="2" class="ligne-remplir"></td></tr>
+          <tr class="remplir"><td class="crit"></td><td class="crit">À retravailler :</td><td colspan="2" class="ligne-remplir"></td></tr>`:""}
+          ${avecRemarques&&el.remarque?`<tr class="remarque"><td colspan="4">Remarque : ${escHtml(el.remarque)}</td></tr>`:""}
           </tbody>
         </table>`;
       div.appendChild(f);
     });
+    if(parPage===2&&avecDecoupe&&page.length===2){
+      const d = document.createElement("div"); d.className="decoupe"; div.insertBefore(d, div.children[1]);
+    }
     if(page.length===1&&parPage===2){ const filler=document.createElement("div"); filler.style.width="48%"; div.appendChild(filler); }
     z.appendChild(div);
   });
@@ -718,6 +830,91 @@ document.getElementById("btn-csv").onclick = ()=>{
   a.click(); URL.revokeObjectURL(a.href);
 };
 
+document.getElementById("file-csv-devoir").addEventListener("change",e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = ()=>{
+    try{
+      const lignes = r.result.replace(/^\uFEFF/,"").split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+      if(lignes.length<2) throw new Error("Fichier vide.");
+      // découpe CSV (guillemets + ; ou tabulation)
+      const decoupe = l=>{
+        const cols = []; let cur = "", inQ = false;
+        for(let i=0;i<l.length;i++){
+          const c = l[i];
+          if(c === '"'){ if(inQ && l[i+1]==='"'){ cur+='"'; i++; } else inQ=!inQ; }
+          else if((c===";"||c==="\t") && !inQ){ cols.push(cur); cur=""; }
+          else cur += c;
+        }
+        cols.push(cur);
+        return cols.map(x=>x.trim());
+      };
+      const entete = decoupe(lignes[0]);
+      const sansAccent = x => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+      if(sansAccent(entete[0])!=="nom"||!sansAccent(entete[1]).startsWith("prenom")) throw new Error("En-tête inattendu (attendu : Nom;Prénom;questions…).");
+      // colonnes questions = tout ce qui n'est pas Nom/Prénom/Total/Note
+      const idxQ = entete.map((h,i)=>{
+        const bas = sansAccent(h);
+        if(bas==="nom"||bas==="prenom"||bas==="total"||bas.startsWith("note")||bas==="reussite / question") return -1;
+        return i;
+      }).filter(i=>i>=0);
+      // parsing nombre français (0,5)
+      const num = v => v===""?"":parseFloat(v.replace("%","").replace(",","."));
+      // note sur X depuis l'en-tête "Note / X"
+      let totalImport = null;
+      entete.forEach(h=>{
+        const m = sansAccent(h).match(/^note\s*\/\s*([0-9]+(?:[.,][0-9]+)?)/);
+        if(m) totalImport = parseFloat(m[1].replace(",","."));
+      });
+      // ligne finale "Réussite / question" (optionnelle) : ignorer les lignes dont la 2e colonne est vide et la 1re contient "Réussite"
+      const ligneEleves = lignes.slice(1).filter(l=>{
+        const c = decoupe(l);
+        return c[0] && !/^r[ée]ussite/i.test(c[0]);
+      });
+      // reconstruire structure exercice/question depuis l'entête : "EX1 A1 (Calcul)"
+      const parseQ = h => {
+        const m = h.match(/^\s*(\S+)\s+(\S+?)(?:\s+\((.*)\))?\s*$/);
+        return m ? {ex:m[1], num:m[2], critere:m[3]||""} : {ex:"EX1", num:h, critere:""};
+      };
+      const exercices = [];
+      const qIds = [];
+      idxQ.forEach((col,k)=>{
+        const h = entete[col];
+        const {ex,num:qNum,critere:qCritere} = parseQ(h);
+        // points = maximum observé dans la colonne (hors vides) ; défaut 1
+        let pts = 0;
+        ligneEleves.forEach(l=>{ const v = num(decoupe(l)[col]||""); if(typeof v==="number"&&!isNaN(v)&&v>pts) pts = v; });
+        pts = pts>0? pts : 1;
+        let e = exercices.find(x=>x.nom===ex);
+        if(!e){ e = nouvelExercice(ex); exercices.push(e); }
+        const q = nouvelleQuestion(qNum,qCritere,pts);
+        e.questions.push(q);
+        qIds.push({col, id:q.id});
+      });
+      // si le devoir courant a déjà ce barème, importer dedans ; sinon reconstruire
+      const eleves = ligneEleves.map(l=>{
+        const c = decoupe(l);
+        const el = nouvelEleve(c[0].toUpperCase(), c[1]||"");
+        qIds.forEach(({col,id})=>{
+          const v = num(c[col]||"");
+          if(typeof v==="number"&&!isNaN(v)) el.points[id] = v;
+        });
+        return el;
+      });
+      etat = {titre: etat.titre||f.name.replace(/\.[^.]+$/,""), classe: etat.classe||"", total: totalImport||etat.total||20,
+        exercices, eleves, id:null};
+      document.getElementById("dev-titre").value = etat.titre;
+      document.getElementById("dev-total").value = etat.total;
+      rafraichirDevoir(); afficherEcran("saisie"); sauverDevoir();
+      alert(`CSV importé : ${eleves.length} élève(s), ${exercices.reduce((s,e)=>s+e.questions.length,0)} question(s).\nPoints de barème déduits du maximum de chaque colonne — à vérifier dans l'onglet « Devoir & barème ».`);
+    }catch(err){
+      alert("Import impossible : "+err.message+"\nLe format attendu est celui de l'export CSV de l'application (Nom;Prénom;questions…;Total;Note).");
+    }
+  };
+  r.readAsText(f,"UTF-8");
+  e.target.value="";
+});
+
 document.getElementById("btn-pdf").onclick = ()=>{
   if(!etat.eleves.length){ alert("Ajouter d'abord des élèves."); return; }
   if(!totalBareme()){ alert("Définir d'abord le barème."); return; }
@@ -794,6 +991,241 @@ document.getElementById("btn-demo").onclick = ()=>{
 function toutesQuestionsId(){ return etat.exercices.flatMap(e=>e.questions.map(q=>q.id)); }
 
 function escHtml(s){ return String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m])); }
+
+/* ================= Par élève : percentile, critères faibles, compétences ================= */
+function criterePctPourEleve(el){
+  // % de réussite de l'élève par critère
+  const res = {};
+  toutesQuestions().forEach(q=>{
+    const cle = (q.critere||"").trim()||"(sans critère)";
+    if(!res[cle]) res[cle] = {obtenu:0,bar:0};
+    const v = el.points[q.id];
+    res[cle].bar += q.pts;
+    if(v!==undefined&&v!==null) res[cle].obtenu += v;
+  });
+  return res;
+}
+function construireParEleve(notes, moyenne){
+  const seuilM = parseFloat(document.getElementById("seuil-maitrise").value)||70;
+  const seuilF = parseFloat(document.getElementById("seuil-fragile").value)||40;
+  const t = document.getElementById("table-par-eleve");
+  const presentes = notes.length? notes : [];
+  let html = "<thead><tr><th style='text-align:left'>Élève</th><th>Note</th><th>Position classe</th><th style='text-align:left'>Critères les plus faibles</th><th>Compétences</th></tr></thead><tbody>";
+  etat.eleves.forEach(el=>{
+    const n = noteSur20(el);
+    const absTout = toutesQuestions().every(q=>absent(el,q.id));
+    const inferieurs = notes.filter(x=>x<n).length;
+    const pctile = notes.length? Math.round(inferieurs/notes.length*100) : 0;
+    const cps = criterePctPourEleve(el);
+    const faibles = Object.entries(cps)
+      .filter(([c,v])=>v.bar>0)
+      .map(([c,v])=>({c,pct:v.obtenu/v.bar*100}))
+      .sort((a,b)=>a.pct-b.pct).slice(0,3);
+    const chips = faibles.map(f=>
+      `<span class="chip ${f.pct>=seuilM?"maitrise":f.pct>=seuilF?"fragile":"reprise"}" title="${fmt(f.pct)} %">${escHtml(f.c)} · ${fmt(f.pct)}%</span>`).join(" ");
+    const nbOk = Object.values(cps).filter(v=>v.bar>0&&v.obtenu/v.bar*100>=seuilM).length;
+    const nbTot = Object.values(cps).filter(v=>v.bar>0).length;
+    html += `<tr><td class="g">${escHtml(el.nom)} ${escHtml(el.prenom)}</td>
+      <td style="color:${couleurNote(n,etat.total)};font-weight:700">${absTout?"abs.":fmt(n)+" / "+fmt(etat.total)}</td>
+      <td>${absTout?"—":pctile+"<sup>e</sup> percentile"}</td>
+      <td>${absTout?"—":(chips||"—")}</td>
+      <td>${absTout?"—":nbOk+"/"+nbTot+" maîtrisés"}</td></tr>`;
+  });
+  html += "</tbody>";
+  t.innerHTML = html;
+}
+document.getElementById("seuil-maitrise").addEventListener("input",()=>construireStats());
+document.getElementById("seuil-fragile").addEventListener("input",()=>construireStats());
+
+/* ================= Historique des devoirs (stockage local) ================= */
+const LS_DEVOIRS = "correcteur.devoirs";
+function lireDevoirs(){
+  try{ return JSON.parse(localStorage.getItem(LS_DEVOIRS)||"[]"); }catch(e){ return []; }
+}
+function ecrireDevoirs(d){ localStorage.setItem(LS_DEVOIRS, JSON.stringify(d)); }
+let saveTm = null;
+function sauverDevoir(){
+  clearTimeout(saveTm);
+  saveTm = setTimeout(()=>{
+    if(!etat.titre && !etat.eleves.length && !totalBareme()) return;
+    if(!etat.id) etat.id = "d"+Date.now();
+    const d = lireDevoirs();
+    const i = d.findIndex(x=>x.id===etat.id);
+    const rec = {id:etat.id, nom:etat.titre||"(sans titre)", etat:JSON.parse(JSON.stringify(etat))};
+    if(i>=0) d[i]=rec; else d.push(rec);
+    ecrireDevoirs(d);
+    rafraichirHistorique();
+  },400);
+}
+function chargerDevoir(id){
+  const d = lireDevoirs().find(x=>x.id===id);
+  if(!d) return;
+  etat = JSON.parse(JSON.stringify(d.etat));
+  uid = 1;
+  (etat.exercices||[]).forEach(ex=>{ uid=Math.max(uid,ex.id+1); (ex.questions||[]).forEach(q=>uid=Math.max(uid,q.id+1)); });
+  (etat.eleves||[]).forEach(el=>uid=Math.max(uid,el.id+1));
+  document.getElementById("dev-titre").value=etat.titre||"";
+  document.getElementById("dev-classe").value=etat.classe||"";
+  document.getElementById("dev-total").value=etat.total||20;
+  rafraichirDevoir();
+}
+function rafraichirHistorique(){
+  const sel = document.getElementById("hist-devoirs");
+  const d = lireDevoirs();
+  sel.innerHTML = d.map(x=>`<option value="${x.id}" ${etat.id===x.id?"selected":""}>${escHtml(x.nom)}</option>`).join("")||"<option value=''>(aucun)</option>";
+}
+document.getElementById("hist-devoirs").addEventListener("change",e=>{
+  if(e.target.value) chargerDevoir(e.target.value);
+});
+document.getElementById("btn-nouveau").onclick = ()=>{
+  if(!confirm("Créer un nouveau devoir vierge ? (le devoir actuel reste sauvegardé)")) return;
+  etat = {titre:"",classe:"",total:20,exercices:[],eleves:[],id:null};
+  document.getElementById("dev-titre").value=""; document.getElementById("dev-classe").value=""; document.getElementById("dev-total").value=20;
+  rafraichirDevoir(); afficherEcran("devoir");
+};
+document.getElementById("btn-suppr-devoir").onclick = ()=>{
+  if(!etat.id||!confirm("Supprimer ce devoir de l'historique ?")) return;
+  ecrireDevoirs(lireDevoirs().filter(x=>x.id!==etat.id));
+  etat.id = null; rafraichirHistorique();
+};
+
+/* ================= Palette de critères récurrents ================= */
+const LS_PALETTES = "correcteur.palettes";
+const lirePalettes = ()=>{ try{ return JSON.parse(localStorage.getItem(LS_PALETTES)||"{}"); }catch(e){ return {}; } };
+function rafraichirPalettes(){
+  const sel = document.getElementById("select-palette");
+  sel.innerHTML = `<option value="">— appliquer un jeu —</option>` +
+    Object.keys(lirePalettes()).map(n=>`<option value="${escHtml(n)}">${escHtml(n)}</option>`).join("");
+}
+document.getElementById("btn-save-palette").onclick = ()=>{
+  const crits = [...new Set(toutesQuestions().map(q=>(q.critere||"").trim()).filter(Boolean))];
+  if(!crits.length){ alert("Ajouter d'abord des questions avec des critères."); return; }
+  const nom = document.getElementById("palette-nom").value.trim() || ("Jeu "+(Object.keys(lirePalettes()).length+1));
+  const p = lirePalettes(); p[nom]=crits; localStorage.setItem(LS_PALETTES,JSON.stringify(p));
+  rafraichirPalettes(); alert(`Jeu « ${nom} » enregistré (${crits.length} critères).`);
+};
+document.getElementById("btn-apply-palette").onclick = ()=>{
+  const nom = document.getElementById("select-palette").value;
+  if(!nom) return;
+  const crits = lirePalettes()[nom];
+  if(!crits) return;
+  if(!crits.length){ return; }
+  const nbQ = toutesQuestions().length;
+  if(nbQ===0){
+    etat.exercices = [nouvelExercice("EX1", crits.map(c=>nouvelleQuestion("",c,1)))];
+  } else if(nbQ===crits.length){
+    toutesQuestionsId().forEach((qid,i)=>{ const q=trouverQ(qid); if(q) q.critere=crits[i]; });
+  } else {
+    if(!confirm(`Le jeu contient ${crits.length} critères mais le barème a ${nbQ} questions. Remplacer les critères dans l'ordre (les questions surnuméraires gardent leur critère) ?`)) return;
+    toutesQuestionsId().forEach((qid,i)=>{ const q=trouverQ(qid); if(q&&i<crits.length) q.critere=crits[i]; });
+  }
+  rafraichirDevoir(); sauverDevoir();
+};
+document.getElementById("btn-del-palette").onclick = ()=>{
+  const nom = document.getElementById("select-palette").value;
+  if(!nom||!confirm(`Supprimer le jeu « ${nom} » ?`)) return;
+  const p = lirePalettes(); delete p[nom]; localStorage.setItem(LS_PALETTES,JSON.stringify(p)); rafraichirPalettes();
+};
+
+/* ================= Classes sauvegardées + import CSV élèves ================= */
+const LS_CLASSES = "correcteur.classes";
+const lireClasses = ()=>{ try{ return JSON.parse(localStorage.getItem(LS_CLASSES)||"{}"); }catch(e){ return {}; } };
+function rafraichirClasses(){
+  const sel = document.getElementById("select-classe");
+  sel.innerHTML = `<option value="">— classe enregistrée —</option>` +
+    Object.keys(lireClasses()).map(n=>`<option value="${escHtml(n)}">${escHtml(n)}</option>`).join("");
+}
+document.getElementById("btn-save-classe").onclick = ()=>{
+  if(!etat.eleves.length){ alert("Ajouter d'abord des élèves."); return; }
+  const nom = (etat.classe||"").trim() || prompt("Nom de la classe à enregistrer :");
+  if(!nom) return;
+  const c = lireClasses();
+  c[nom] = etat.eleves.map(e=>({nom:e.nom,prenom:e.prenom}));
+  localStorage.setItem(LS_CLASSES,JSON.stringify(c));
+  rafraichirClasses(); alert(`Classe « ${nom} » enregistrée (${etat.eleves.length} élèves).`);
+};
+document.getElementById("btn-import-classe").onclick = ()=>{
+  const nom = document.getElementById("select-classe").value;
+  if(!nom) return;
+  (lireClasses()[nom]||[]).forEach(e=>etat.eleves.push(nouvelEleve(e.nom,e.prenom)));
+  rafraichirDevoir(); sauverDevoir();
+};
+document.getElementById("file-csv-eleves").addEventListener("change",e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = ()=>{
+    r.result.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).forEach(l=>{
+      const parts = l.split(/[;\t,]/);
+      etat.eleves.push(nouvelEleve((parts[0]||l).toUpperCase(), parts.slice(1).join(" ").trim()));
+    });
+    rafraichirDevoir(); sauverDevoir();
+  };
+  r.readAsText(f); e.target.value="";
+});
+
+/* ================= Bilan de période ================= */
+function construireBilan(){
+  const z = document.getElementById("zone-bilan");
+  const devoirs = lireDevoirs();
+  if(!devoirs.length){ z.innerHTML = "<p style='color:var(--gris)'>Aucun devoir sauvegardé pour le moment.</p>"; return; }
+  // critères × devoirs
+  const crits = new Set(), colonnes = [];
+  devoirs.forEach(d=>{
+    const colsCrit = {};
+    (d.etat.exercices||[]).forEach(ex=>(ex.questions||[]).forEach(q=>{
+      const c = (q.critere||"").trim()||"(sans critère)";
+      crits.add(c);
+      if(!colsCrit[c]) colsCrit[c]={obtenu:0,barRepondu:0};
+      (d.etat.eleves||[]).forEach(el=>{
+        const p = el.points && el.points[q.id];
+        if(p!==undefined&&p!==null){ colsCrit[c].obtenu += p; colsCrit[c].barRepondu += q.pts; }
+      });
+    }));
+    colonnes.push({d,colsCrit});
+  });
+  let html = "<div class='div-table'><table class='bilan-table'><thead><tr><th style='text-align:left'>Critère</th>";
+  html += devoirs.map(d=>`<th>${escHtml(d.nom||d.etat.titre)}</th>`).join("") + "<th>Moyenne période</th></tr></thead><tbody>";
+  [...crits].sort().forEach(c=>{
+    html += `<tr><td class="crit">${escHtml(c)}</td>`;
+    let somme=0, nb=0;
+    colonnes.forEach(col=>{
+      const cc = col.colsCrit[c];
+      if(cc&&cc.barRepondu>0){
+        const pct = cc.obtenu/cc.barRepondu*100;
+        html += `<td>${fmt(pct)} %</td>`;
+        somme += pct; nb++;
+      } else html += "<td>—</td>";
+    });
+    html += `<td><strong style="color:${couleurPct(nb?somme/nb:0)}">${nb?fmt(somme/nb)+" %":"—"}</strong></td></tr>`;
+  });
+  html += "</tbody></table></div>";
+  // moyenne de classe par devoir
+  html += "<h3 class='bloc'>Moyenne de classe par devoir</h3><div class='div-table'><table class='bilan-table'><thead><tr><th style='text-align:left'>Devoir</th><th>Classe</th><th>Note sur</th><th>Moyenne</th></tr></thead><tbody>";
+  devoirs.forEach(d=>{
+    const e = d.etat, qs = (e.exercices||[]).flatMap(x=>x.questions||[]);
+    const tot = qs.reduce((s,q)=>s+q.pts,0);
+    const presents = (e.eleves||[]).filter(el=>qs.some(q=>{const v=el.points&&el.points[q.id];return v!==undefined&&v!==null;}));
+    const notes = presents.map(el=>qs.reduce((s,q)=>s+((el.points&&el.points[q.id])||0),0)/(tot||1)*(e.total||20));
+    const moy = notes.length? notes.reduce((a,b)=>a+b,0)/notes.length : 0;
+    html += `<tr><td class="crit">${escHtml(d.nom)}</td><td>${escHtml(e.classe||"")}</td><td>${fmt(e.total||20)}</td><td><strong style="color:${couleurNote(moy,e.total||20)}">${fmt(moy)}</strong></td></tr>`;
+  });
+  html += "</tbody></table></div>";
+  z.innerHTML = html;
+}
+
+/* ================= Thème sombre ================= */
+document.getElementById("btn-theme").onclick = ()=>{
+  document.body.classList.toggle("sombre");
+  localStorage.setItem("correcteur.theme", document.body.classList.contains("sombre")?"sombre":"clair");
+};
+
+/* ================= Initialisation ================= */
+(function init(){
+  rafraichirPalettes(); rafraichirClasses(); rafraichirHistorique();
+  if(localStorage.getItem("correcteur.theme")==="sombre") document.body.classList.add("sombre");
+  const d = lireDevoirs();
+  if(d.length){ chargerDevoir(d[d.length-1].id); }
+})();
 
 rafraichirDevoir();
 </script>
