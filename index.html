@@ -180,6 +180,21 @@ body.sombre table.questions th{background:#2c383f;color:#dfe6e9}
 #histo-moy{position:absolute;top:-8px;bottom:18px;border-left:3px solid var(--rouge);z-index:2}
 #histo-moy span{position:absolute;top:-22px;left:-14px;font-size:.75rem;color:var(--rouge);font-weight:700}
 
+#mesure-pdf{position:fixed;left:-9999px;top:0}
+#mesure-pdf .fiche{width:var(--mw,140mm);box-shadow:none}
+#mesure-pdf table.pdf{font-size:var(--pdf-font,8.5pt)}
+#mesure-pdf table.pdf th{padding:1.5mm 2mm}
+#mesure-pdf table.pdf td{padding:1.2mm 2mm}
+#mesure-pdf table.pdf tr.remplir td{height:11mm}
+#mesure-pdf table.pdf tr.remarque td{border:none;text-align:left;font-style:italic;padding:1.5mm 3mm;white-space:normal}
+#mesure-pdf .fiche h4{padding:4mm;font-size:11pt}
+#mesure-pdf .page-pdf.pdf4 table.pdf tr.remplir td{height:7mm}
+.fiche.multi{display:flex;gap:2mm;align-items:flex-start}
+.fiche.multi table.pdf{flex:1 1 0;min-width:0}
+.page-pdf.pdf-long{height:auto;min-height:150mm;display:block}
+.page-pdf.pdf-long .fiche{width:170mm;margin:0 auto}
+.ecran h2.section .btn-recalc{float:right}
+
 /* ============ Impression : fiches élèves (1, 2 ou 4 par page) ============ */
 #zone-impression{display:none}
 @media print{
@@ -211,6 +226,13 @@ body.sombre table.questions th{background:#2c383f;color:#dfe6e9}
   table.pdf tr.remplir td.ligne-remplir{background:repeating-linear-gradient(#fff,#fff) padding-box,
     repeating-linear-gradient(to right,#999 0,#999 3px,transparent 3px,transparent 6px) border-box;
     border-bottom:.5pt solid #999;border-left:none;border-right:none;border-top:none}
+  table.pdf tr.remarque td{border:none;text-align:left;font-style:italic;padding:1.5mm 3mm;white-space:normal}
+  .fiche.multi{display:flex;gap:2mm;align-items:flex-start}
+  .fiche.multi table.pdf{flex:1 1 0;min-width:0}
+  .page-pdf.pdf-long{height:auto;min-height:150mm;display:block}
+  .page-pdf.pdf-long .fiche{width:170mm;margin:0 auto}
+  .page-pdf.pdf-long table.pdf{break-inside:auto}
+  .page-pdf.pdf-long table.pdf tr{break-inside:avoid}
 }
 @media screen{
   .page-pdf{background:#fff;box-shadow:0 4px 16px rgba(0,0,0,.15);padding:20px;margin:0 auto 20px;max-width:1200px;
@@ -263,6 +285,7 @@ body.sombre table.questions th{background:#2c383f;color:#dfe6e9}
     <label class="opt-check"><input type="checkbox" id="opt-remplir" checked> Lignes à compléter</label>
     <label class="opt-check"><input type="checkbox" id="opt-remarques" checked> Remarque</label>
     <label class="opt-check"><input type="checkbox" id="opt-decoupe" checked> Trait de découpe</label>
+    <label class="opt-check"><input type="checkbox" id="opt-long" checked> Découpage auto</label>
     <button class="btn" id="btn-pdf">Générer le PDF</button>
     <button class="btn secondary" id="btn-theme" title="Thème sombre/clair">◐</button>
   </div>
@@ -335,7 +358,7 @@ body.sombre table.questions th{background:#2c383f;color:#dfe6e9}
 
   <!-- ================= ÉCRAN 3 : STATS ================= -->
   <section class="ecran" id="ecran-stats">
-    <h2 class="section">Statistiques de réussite</h2>
+    <h2 class="section">Statistiques de réussite <button class="btn small btn-recalc" id="btn-recalc-stats" title="Recalculer toutes les statistiques">Recalculer</button></h2>
     <div class="grid3" id="stats-generales" style="margin-bottom:22px"></div>
     <div class="stat-cartes" id="stats-questions"></div>
     <h3 class="bloc">Répartition des notes</h3>
@@ -355,7 +378,7 @@ body.sombre table.questions th{background:#2c383f;color:#dfe6e9}
 
   <!-- ================= ÉCRAN 4 : BILAN DE PÉRIODE ================= -->
   <section class="ecran" id="ecran-bilan">
-    <h2 class="section">Bilan de période — tous les devoirs</h2>
+    <h2 class="section">Bilan de période — tous les devoirs <button class="btn small btn-recalc" id="btn-recalc-bilan" title="Recalculer le bilan">Recalculer</button></h2>
     <p style="font-size:.85rem;color:var(--gris);margin-bottom:14px">
       Récapitulatif des critères à travers tous les devoirs sauvegardés (stockage local du navigateur).
     </p>
@@ -365,6 +388,7 @@ body.sombre table.questions th{background:#2c383f;color:#dfe6e9}
 
 <!-- ================= ZONE IMPRESSION (hors main : masquée à l'écran, seule à l'impression) ================= -->
 <div id="zone-impression"></div>
+<div id="mesure-pdf" aria-hidden="true"></div>
 
 <script>
 "use strict";
@@ -702,6 +726,74 @@ function construireStats(){
 }
 
 /* ---------- PDF : fiches individuelles ---------- */
+function segmentsFiche(el, avecRemplir, avecRemarques){
+  const bodyRows = [], tailRows = [];
+  etat.exercices.forEach(ex=>{
+    const tEx = ex.questions.reduce((a,q)=>a+(val(el,q.id)||0),0);
+    bodyRows.push({t:"ex", h:`<tr class="ex"><td class="crit"></td><td class="q">${escHtml(ex.nom)}</td><td>${fmt(ptsExercice(ex))}</td><td>${fmt(tEx)}</td></tr>`});
+    ex.questions.forEach(q=>{
+      const v = val(el,q.id);
+      bodyRows.push({t:"q", h:`<tr><td class="crit">${escHtml(q.critere)}</td><td class="q">${escHtml(q.num)}</td><td>${fmt(q.pts)}</td><td class="${v===undefined||v===null?"absent":""}">${v===undefined||v===null?"abs.":fmt(v)}</td></tr>`});
+    });
+  });
+  const note = noteEleve(el);
+  const absNote = note===0 && toutesQuestions().every(q=>absent(el,q.id));
+  tailRows.push(`<tr class="note"><td class="crit"></td><td class="q">Note</td><td>${fmt(totalBareme())}</td><td>${absNote?"abs.":fmt(note)+" / "+fmt(etat.total)}</td></tr>`);
+  if(avecRemplir){
+    tailRows.push(`<tr class="remplir"><td class="crit"></td><td class="crit">Réussite :</td><td colspan="2" class="ligne-remplir"></td></tr>`);
+    tailRows.push(`<tr class="remplir"><td class="crit"></td><td class="crit">À retravailler :</td><td colspan="2" class="ligne-remplir"></td></tr>`);
+  }
+  if(avecRemarques&&el.remarque) tailRows.push(`<tr class="remarque"><td colspan="4">Remarque : ${escHtml(el.remarque)}</td></tr>`);
+  return {bodyRows, tailRows,
+    titre:`${escHtml(etat.titre||"Devoir")} — ${escHtml(etat.classe||"")}`,
+    eleve:`${escHtml(el.nom)} ${escHtml(el.prenom)}`};
+}
+
+function ficheDom(d, colonnes){
+  const f = document.createElement("div");
+  f.className = "fiche";
+  const tables = colonnes.map(rows=>
+    `<table class="pdf"><thead><tr><th>Critères</th><th>Question</th><th>Barème</th><th>${d.eleve}</th></tr></thead><tbody>${rows.map(r=>r.h!==undefined?r.h:r).join("")}</tbody></table>`);
+  f.innerHTML = `<h4>${d.titre}</h4>` + tables.join("");
+  if(colonnes.length>1) f.classList.add("multi");
+  return f;
+}
+
+function mesurerMm(dom){
+  const m = document.getElementById("mesure-pdf");
+  m.innerHTML = "";
+  m.appendChild(dom);
+  return dom.getBoundingClientRect().height/3.7795;
+}
+
+function colonnesFiche(d, availMm, nCols, hauteurLignes, hauteurEntetes, hauteurQueue){
+  // budget par colonne (la dernière porte aussi la queue : note, lignes, remarque)
+  const budget = Math.max(availMm - hauteurEntetes - 4, 12);
+  const budgetDernier = Math.max(budget - hauteurQueue, budget*0.5);
+  const cols = [];
+  let cur = [], curH = 0;
+  d.bodyRows.forEach((r,i)=>{
+    const rh = hauteurLignes[i];
+    const dernier = cols.length === nCols-1;
+    if(!dernier && cur.length && curH + rh > budget){
+      cols.push(cur); cur = []; curH = 0;
+    } else if(dernier && cur.length && curH + rh > budgetDernier && cols.length < nCols-1){
+      cols.push(cur); cur = []; curH = 0;
+    }
+    cur.push(r); curH += rh;
+  });
+  cols.push(cur);
+  // ne jamais laisser une ligne d'exercice en fin de colonne
+  for(let i=0;i<cols.length-1;i++){
+    while(cols[i].length && cols[i][cols[i].length-1].t==="ex"){
+      cols[i+1].unshift(cols[i].pop());
+      if(!cols[i].length || cols[i][cols[i].length-1].t!=="ex") break;
+    }
+  }
+  while(cols.length<nCols) cols.push([]);
+  return cols.map((c,i)=> i===cols.length-1? c.concat(d.tailRows.map(t=>({h:t}))) : c);
+}
+
 function construireFiches(){
   const z = document.getElementById("zone-impression");
   z.innerHTML = "";
@@ -711,44 +803,75 @@ function construireFiches(){
   const avecRemplir = document.getElementById("opt-remplir").checked;
   const avecRemarques = document.getElementById("opt-remarques").checked;
   const avecDecoupe = document.getElementById("opt-decoupe").checked;
-  z.style.setProperty("--pdf-font", taille+"pt");
-  const qsParEx = etat.exercices.map(ex=>({ex,qs:ex.questions}));
+  const auto = document.getElementById("opt-long").checked;
+  document.documentElement.style.setProperty("--pdf-font", taille+"pt");
+  const avail = parPage===4? 88 : 194;   // hauteur utile d'une fiche (mm)
+  const FICHE_W = parPage===4? 122 : parPage===1? 170 : 140;
+  const donnees = etat.eleves.map(el=>segmentsFiche(el, avecRemplir, avecRemarques));
+
+  // préparation de chaque élève : colonnes si trop haut, page dédiée si très long
+  const infos = donnees.map(d=>{
+    const toutes = d.bodyRows.concat(d.tailRows.map(t=>({h:t})));
+    const f1 = ficheDom(d,[toutes]);
+    f1.style.setProperty("--mw", FICHE_W+"mm");
+    const h = mesurerMm(f1);
+    if(!auto || h<=avail) return {d, colonnes:null, h};
+    if(h > avail*3) return {d, long:true, h};
+    // mesures par ligne pour la répartition
+    const trs = [...f1.querySelectorAll("tbody tr")];
+    const hLignes = trs.map(t=>t.getBoundingClientRect().height/3.7795);
+    const hQueue = d.tailRows.length? hLignes.slice(d.bodyRows.length).reduce((a,b)=>a+b,0) : 0;
+    const hCorps = hLignes.slice(0,d.bodyRows.length).reduce((a,b)=>a+b,0);
+    const hEntetes = h - hLignes.reduce((a,b)=>a+b,0) - (f1.querySelector("h4").getBoundingClientRect().height/3.7795);
+    let nCols = Math.min(Math.max(2, Math.ceil(h/avail)), 3), colonnes, f, hm;
+    for(; nCols<=3; nCols++){
+      colonnes = colonnesFiche(d, avail, nCols, hLignes.slice(0,d.bodyRows.length), hEntetes, hQueue);
+      f = ficheDom(d, colonnes);
+      f.style.setProperty("--mw", FICHE_W+"mm");
+      hm = mesurerMm(f);
+      if(hm<=avail) break;
+    }
+    if(hm<=avail) return {d, colonnes, h:hm};
+    return {d, long:true, h};
+  });
+
+  // regroupement en pages : les élèves "longs" reçoivent chacun leur(s) page(s) propre(s)
   const pages = [];
-  for(let i=0;i<etat.eleves.length;i+=parPage) pages.push(etat.eleves.slice(i,i+parPage));
+  let courante = null, count = 0;
+  const fermer = ()=>{ if(courante){ pages.push({type:"std", infos:courante}); courante=null; } };
+  infos.forEach(info=>{
+    if(info.long){
+      fermer();
+      pages.push({type:"long", info});
+      return;
+    }
+    if(!courante){ courante=[]; count=0; }
+    courante.push(info); count++;
+    if(count>=parPage){ fermer(); count=0; }
+  });
+  fermer();
+
   pages.forEach(page=>{
     const div = document.createElement("div");
-    div.className = "page-pdf pdf"+parPage;
-    page.forEach(el=>{
-      const f = document.createElement("div");
-      f.className = "fiche";
-      let rows = "";
-      qsParEx.forEach(({ex,qs})=>{
-        const tEx = qs.reduce((s,q)=>s+(val(el,q.id)||0),0);
-        rows += `<tr class="ex"><td class="crit"></td><td class="q">${escHtml(ex.nom)}</td><td>${fmt(ptsExercice(ex))}</td><td>${fmt(tEx)}</td></tr>`;
-        qs.forEach(q=>{
-          const v = val(el,q.id);
-          rows += `<tr><td class="crit">${escHtml(q.critere)}</td><td class="q">${escHtml(q.num)}</td><td>${fmt(q.pts)}</td><td class="${v===undefined||v===null?"absent":""}">${v===undefined||v===null?"abs.":fmt(v)}</td></tr>`;
-        });
-      });
-      const note = noteEleve(el);
-      const absNote = note===0 && qsParEx.every(({qs})=>qs.every(q=>absent(el,q.id)));
-      f.innerHTML = `
-        <h4>${escHtml(etat.titre||"Devoir")} — ${escHtml(etat.classe||"")}</h4>
-        <table class="pdf">
-          <thead><tr><th>Critères</th><th>Question</th><th>Barème</th><th>${escHtml(el.nom)} ${escHtml(el.prenom)}</th></tr></thead>
-          <tbody>${rows}
-          <tr class="note"><td class="crit"></td><td class="q">Note</td><td>${fmt(totalBareme())}</td><td>${absNote?"abs.":fmt(note)+" / "+fmt(etat.total)}</td></tr>
-          ${avecRemplir?`<tr class="remplir"><td class="crit"></td><td class="crit">Réussite :</td><td colspan="2" class="ligne-remplir"></td></tr>
-          <tr class="remplir"><td class="crit"></td><td class="crit">À retravailler :</td><td colspan="2" class="ligne-remplir"></td></tr>`:""}
-          ${avecRemarques&&el.remarque?`<tr class="remarque"><td colspan="4">Remarque : ${escHtml(el.remarque)}</td></tr>`:""}
-          </tbody>
-        </table>`;
+    if(page.type==="long"){
+      div.className = "page-pdf pdf-long";
+      const d = page.info.d;
+      const f = ficheDom(d, [d.bodyRows.concat(d.tailRows.map(t=>({h:t})))]);
       div.appendChild(f);
-    });
-    if(parPage===2&&avecDecoupe&&page.length===2){
-      const d = document.createElement("div"); d.className="decoupe"; div.insertBefore(d, div.children[1]);
+    } else {
+      div.className = "page-pdf pdf"+parPage;
+      page.infos.forEach(info=>{
+        const d = info.d;
+        const f = info.colonnes? ficheDom(d, info.colonnes)
+          : ficheDom(d, [d.bodyRows.concat(d.tailRows.map(t=>({h:t})))]);
+        div.appendChild(f);
+      });
+      const nb = page.infos.length;
+      if(parPage===2&&avecDecoupe&&nb===2){
+        const dd = document.createElement("div"); dd.className="decoupe"; div.insertBefore(dd, div.children[1]);
+      }
+      if(parPage===2&&nb===1){ const filler=document.createElement("div"); filler.style.width="48%"; div.appendChild(filler); }
     }
-    if(page.length===1&&parPage===2){ const filler=document.createElement("div"); filler.style.width="48%"; div.appendChild(filler); }
     z.appendChild(div);
   });
   if(avecStats) construirePageStatsPDF(z);
@@ -1207,6 +1330,9 @@ function construireBilan(){
 }
 
 /* ================= Thème sombre ================= */
+document.getElementById("btn-recalc-stats").onclick = ()=>{ construireStats(); };
+document.getElementById("btn-recalc-bilan").onclick = ()=>{ construireBilan(); };
+
 document.getElementById("btn-theme").onclick = ()=>{
   document.body.classList.toggle("sombre");
   localStorage.setItem("correcteur.theme", document.body.classList.contains("sombre")?"sombre":"clair");
