@@ -172,6 +172,7 @@ header .actions .opt-check input{accent-color:var(--cyan-dark)}
   .page-pdf.pdf4 .fiche h4{padding:2mm;font-size:9pt}
   .page-pdf.pdf4 table.pdf th{padding:.8mm 1.5mm}
   .page-pdf.pdf4 table.pdf td{padding:.7mm 1.5mm}
+  .page-pdf.pdf4 table.pdf tr.remplir td{height:7mm}
   table.pdf th{background:#ffffcc;border:.5pt solid #000;padding:1.5mm 2mm;font-weight:700}
   table.pdf td{border:.5pt solid #000;padding:1.2mm 2mm;text-align:center}
   table.pdf td.crit,table.pdf td.q{text-align:left;padding-left:3mm}
@@ -179,6 +180,11 @@ header .actions .opt-check input{accent-color:var(--cyan-dark)}
   table.pdf tr.note td{background:#00a8b8;color:#fff;font-weight:700;font-size:9.5pt}
   table.pdf tr.ex td.crit,table.pdf tr.note td.crit{background:#111;color:#fff}
   td.absent{color:#999;font-style:italic}
+  table.pdf tr.remplir td{background:#fff;color:#000;font-weight:400;height:11mm;text-align:left;vertical-align:middle}
+  table.pdf tr.remplir td.crit{font-weight:700;white-space:nowrap}
+  table.pdf tr.remplir td.ligne-remplir{background:repeating-linear-gradient(#fff,#fff) padding-box,
+    repeating-linear-gradient(to right,#999 0,#999 3px,transparent 3px,transparent 6px) border-box;
+    border-bottom:.5pt solid #999;border-left:none;border-right:none;border-top:none}
 }
 @media screen{
   .page-pdf{background:#fff;box-shadow:0 4px 16px rgba(0,0,0,.15);padding:20px;margin:0 auto 20px;max-width:1200px;
@@ -193,6 +199,9 @@ header .actions .opt-check input{accent-color:var(--cyan-dark)}
   table.pdf td.crit,table.pdf td.q{text-align:left;padding-left:12px}
   table.pdf tr.ex td,table.pdf tr.note td{background:#111;color:#fff;font-weight:700}
   table.pdf tr.note td{background:var(--cyan-dark)}
+  table.pdf tr.remplir td{background:#fff;color:#000;font-weight:400;height:34px;text-align:left;vertical-align:middle}
+  table.pdf tr.remplir td.crit{font-weight:700;white-space:nowrap}
+  table.pdf tr.remplir td.ligne-remplir{border-bottom:1px dashed #999;border-left:none;border-right:none;border-top:none}
 }
 </style>
 </head>
@@ -621,6 +630,8 @@ function construireFiches(){
           <thead><tr><th>Critères</th><th>Question</th><th>Barème</th><th>${escHtml(el.nom)} ${escHtml(el.prenom)}</th></tr></thead>
           <tbody>${rows}
           <tr class="note"><td class="crit"></td><td class="q">Note</td><td>${fmt(totalBareme())}</td><td>${absNote?"abs.":fmt(note)+" / "+fmt(etat.total)}</td></tr>
+          <tr class="remplir"><td class="crit"></td><td class="crit">Réussite :</td><td colspan="2" class="ligne-remplir"></td></tr>
+          <tr class="remplir"><td class="crit"></td><td class="crit">À retravailler :</td><td colspan="2" class="ligne-remplir"></td></tr>
           </tbody>
         </table>`;
       div.appendChild(f);
