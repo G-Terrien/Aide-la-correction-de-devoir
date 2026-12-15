@@ -245,6 +245,9 @@ body.sombre table.questions th{background:#2c383f;color:#dfe6e9}
     <label class="btn secondary" style="display:inline-block">Charger
       <input type="file" id="file-json" accept=".json" hidden>
     </label>
+    <label class="btn secondary" style="display:inline-block">Importer CSV
+      <input type="file" id="file-csv-devoir" accept=".csv,.txt" hidden>
+    </label>
     <button class="btn secondary" id="btn-csv">Export CSV</button>
     <select id="opt-eleves-page" title="Élèves par page dans le PDF">
       <option value="2" selected>2 élèves/page</option>
@@ -826,6 +829,91 @@ document.getElementById("btn-csv").onclick = ()=>{
   a.download = (etat.titre||"devoir").replace(/[^\w\-]+/g,"_")+".csv";
   a.click(); URL.revokeObjectURL(a.href);
 };
+
+document.getElementById("file-csv-devoir").addEventListener("change",e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = ()=>{
+    try{
+      const lignes = r.result.replace(/^\uFEFF/,"").split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+      if(lignes.length<2) throw new Error("Fichier vide.");
+      // découpe CSV (guillemets + ; ou tabulation)
+      const decoupe = l=>{
+        const cols = []; let cur = "", inQ = false;
+        for(let i=0;i<l.length;i++){
+          const c = l[i];
+          if(c === '"'){ if(inQ && l[i+1]==='"'){ cur+='"'; i++; } else inQ=!inQ; }
+          else if((c===";"||c==="\t") && !inQ){ cols.push(cur); cur=""; }
+          else cur += c;
+        }
+        cols.push(cur);
+        return cols.map(x=>x.trim());
+      };
+      const entete = decoupe(lignes[0]);
+      const sansAccent = x => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+      if(sansAccent(entete[0])!=="nom"||!sansAccent(entete[1]).startsWith("prenom")) throw new Error("En-tête inattendu (attendu : Nom;Prénom;questions…).");
+      // colonnes questions = tout ce qui n'est pas Nom/Prénom/Total/Note
+      const idxQ = entete.map((h,i)=>{
+        const bas = sansAccent(h);
+        if(bas==="nom"||bas==="prenom"||bas==="total"||bas.startsWith("note")||bas==="reussite / question") return -1;
+        return i;
+      }).filter(i=>i>=0);
+      // parsing nombre français (0,5)
+      const num = v => v===""?"":parseFloat(v.replace("%","").replace(",","."));
+      // note sur X depuis l'en-tête "Note / X"
+      let totalImport = null;
+      entete.forEach(h=>{
+        const m = sansAccent(h).match(/^note\s*\/\s*([0-9]+(?:[.,][0-9]+)?)/);
+        if(m) totalImport = parseFloat(m[1].replace(",","."));
+      });
+      // ligne finale "Réussite / question" (optionnelle) : ignorer les lignes dont la 2e colonne est vide et la 1re contient "Réussite"
+      const ligneEleves = lignes.slice(1).filter(l=>{
+        const c = decoupe(l);
+        return c[0] && !/^r[ée]ussite/i.test(c[0]);
+      });
+      // reconstruire structure exercice/question depuis l'entête : "EX1 A1 (Calcul)"
+      const parseQ = h => {
+        const m = h.match(/^\s*(\S+)\s+(\S+?)(?:\s+\((.*)\))?\s*$/);
+        return m ? {ex:m[1], num:m[2], critere:m[3]||""} : {ex:"EX1", num:h, critere:""};
+      };
+      const exercices = [];
+      const qIds = [];
+      idxQ.forEach((col,k)=>{
+        const h = entete[col];
+        const {ex,num:qNum,critere:qCritere} = parseQ(h);
+        // points = maximum observé dans la colonne (hors vides) ; défaut 1
+        let pts = 0;
+        ligneEleves.forEach(l=>{ const v = num(decoupe(l)[col]||""); if(typeof v==="number"&&!isNaN(v)&&v>pts) pts = v; });
+        pts = pts>0? pts : 1;
+        let e = exercices.find(x=>x.nom===ex);
+        if(!e){ e = nouvelExercice(ex); exercices.push(e); }
+        const q = nouvelleQuestion(qNum,qCritere,pts);
+        e.questions.push(q);
+        qIds.push({col, id:q.id});
+      });
+      // si le devoir courant a déjà ce barème, importer dedans ; sinon reconstruire
+      const eleves = ligneEleves.map(l=>{
+        const c = decoupe(l);
+        const el = nouvelEleve(c[0].toUpperCase(), c[1]||"");
+        qIds.forEach(({col,id})=>{
+          const v = num(c[col]||"");
+          if(typeof v==="number"&&!isNaN(v)) el.points[id] = v;
+        });
+        return el;
+      });
+      etat = {titre: etat.titre||f.name.replace(/\.[^.]+$/,""), classe: etat.classe||"", total: totalImport||etat.total||20,
+        exercices, eleves, id:null};
+      document.getElementById("dev-titre").value = etat.titre;
+      document.getElementById("dev-total").value = etat.total;
+      rafraichirDevoir(); afficherEcran("saisie"); sauverDevoir();
+      alert(`CSV importé : ${eleves.length} élève(s), ${exercices.reduce((s,e)=>s+e.questions.length,0)} question(s).\nPoints de barème déduits du maximum de chaque colonne — à vérifier dans l'onglet « Devoir & barème ».`);
+    }catch(err){
+      alert("Import impossible : "+err.message+"\nLe format attendu est celui de l'export CSV de l'application (Nom;Prénom;questions…;Total;Note).");
+    }
+  };
+  r.readAsText(f,"UTF-8");
+  e.target.value="";
+});
 
 document.getElementById("btn-pdf").onclick = ()=>{
   if(!etat.eleves.length){ alert("Ajouter d'abord des élèves."); return; }
