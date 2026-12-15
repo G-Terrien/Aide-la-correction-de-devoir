@@ -143,6 +143,18 @@ table.saisie td.abs{background:var(--jaune)!important}
 .carte .detail{font-size:.8rem;color:var(--gris)}
 
 header .actions select{width:auto;padding:7px 10px;font-size:.85rem}
+#panneau-fichiers[hidden]{display:none}
+#panneau-fichiers{position:fixed;top:76px;right:28px;z-index:80;background:#fff;border:2px solid var(--cyan);
+  border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:18px 20px;width:320px;max-width:92vw;
+  display:flex;flex-direction:column;gap:8px}
+#panneau-fichiers h3{color:var(--bleu);border-bottom:2px solid var(--cyan);padding-bottom:6px;margin-bottom:6px;font-size:1rem}
+#panneau-fichiers .ligne-fichier{display:block;width:100%;text-align:left}
+#panneau-fichiers .ligne-fichier small{font-weight:400;color:var(--gris)}
+#stockage-local{font-size:.78rem;color:var(--gris);border-top:1px solid #e2e8ea;padding-top:8px;margin-top:4px}
+body.sombre #panneau-fichiers{background:#242e33;color:#dfe6e9}
+body.sombre #panneau-fichiers .ligne-fichier{background:#242e33;color:#dfe6e9;border-color:var(--cyan)}
+body.sombre #stockage-local{border-top-color:#3d4a52}
+#version-app{position:fixed;bottom:6px;left:10px;font-size:.7rem;color:#9aa5ab;z-index:5;pointer-events:none}
 #panneau-pdf{position:fixed;top:76px;right:28px;z-index:80;background:#fff;border:2px solid var(--cyan);
   border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:18px 20px;width:420px;max-width:92vw}
 #panneau-pdf h3{color:var(--bleu);border-bottom:2px solid var(--cyan);padding-bottom:6px;margin-bottom:12px;font-size:1rem}
@@ -347,20 +359,26 @@ body.sombre #toast{background:#242e33;color:#dfe6e9}
   <h1>Correcteur<small id="sous-titre">Aide à la correction — G. Terrien</small></h1>
   <div class="actions">
     <button class="btn secondary" id="btn-demo">Exemple</button>
-    <button class="btn secondary" id="btn-json">Sauvegarder (JSON)</button>
-    <button class="btn secondary" id="btn-save-local" title="Sauvegarder dans le navigateur (stockage local)">Sauvegarde locale</button>
-    <label class="btn secondary" style="display:inline-block">Charger
-      <input type="file" id="file-json" accept=".json" hidden>
-    </label>
-    <label class="btn secondary" style="display:inline-block">Importer CSV
-      <input type="file" id="file-csv-devoir" accept=".csv,.txt" hidden>
-    </label>
-    <button class="btn secondary" id="btn-csv">Export CSV</button>
+    <button class="btn secondary" id="btn-fichiers">Fichiers ▾</button>
     <button class="btn secondary" id="btn-options-pdf">Options PDF ▾</button>
     <button class="btn" id="btn-pdf">Générer le PDF</button>
     <button class="btn secondary" id="btn-theme" title="Thème sombre/clair">◐</button>
   </div>
 </header>
+
+<div id="panneau-fichiers" hidden>
+  <h3>Fichiers &amp; données</h3>
+  <button class="btn ligne-fichier" id="btn-save-local">💾 Sauvegarde locale <small>(navigateur)</small></button>
+  <button class="btn secondary ligne-fichier" id="btn-json">⬇ Sauvegarder en JSON <small>(fichier)</small></button>
+  <label class="btn secondary ligne-fichier">⬆ Charger un JSON
+    <input type="file" id="file-json" accept=".json" hidden>
+  </label>
+  <button class="btn secondary ligne-fichier" id="btn-csv">⬇ Exporter en CSV</button>
+  <label class="btn secondary ligne-fichier">⬆ Importer un CSV
+    <input type="file" id="file-csv-devoir" accept=".csv,.txt" hidden>
+  </label>
+  <div id="stockage-local"></div>
+</div>
 
 <div id="panneau-pdf" hidden>
   <h3>Options d'export PDF</h3>
@@ -395,6 +413,7 @@ body.sombre #toast{background:#242e33;color:#dfe6e9}
     <label class="opt-check"><input type="checkbox" id="opt-stats" checked> Page de statistiques</label>
     <label class="opt-check"><input type="checkbox" id="opt-remplir" checked> Lignes à compléter (Réussite / À retravailler)</label>
     <label class="opt-check"><input type="checkbox" id="opt-remarques" checked> Remarques individuelles</label>
+    <label class="opt-check"><input type="checkbox" id="opt-rem-auto"> Remarques auto (critères faibles, si non saisies)</label>
     <label class="opt-check"><input type="checkbox" id="opt-decoupe" checked> Trait de découpe</label>
     <label class="opt-check"><input type="checkbox" id="opt-long" checked> Découpage auto (fiches longues)</label>
   </div>
@@ -499,9 +518,11 @@ body.sombre #toast{background:#242e33;color:#dfe6e9}
 <div id="zone-impression"></div>
 <div id="mesure-pdf" aria-hidden="true"></div>
 <div id="toast"><span class="pastille"></span><span id="toast-msg"></span></div>
+<div id="version-app">Correcteur v1.0</div>
 
 <script>
 "use strict";
+const VERSION = "v1.0";
 const CYAN="#00d4e6", CYAND="#00a8b8", JAUNE="#ffffcc", BLEU="#1a3f8f";
 
 /* ---------- État ---------- */
@@ -836,6 +857,20 @@ function construireStats(){
 }
 
 /* ---------- PDF : fiches individuelles ---------- */
+function remarqueAuto(el){
+  const cps = criterePctPourEleve(el);
+  const lst = Object.entries(cps).filter(([c,v])=>v.bar>0)
+    .map(([c,v])=>({c,pct:v.obtenu/v.bar*100}))
+    .sort((a,b)=>a.pct-b.pct);
+  if(!lst.length) return "";
+  const faibles = lst.filter(x=>x.pct<70).slice(0,3);
+  const forts = [...lst].reverse().filter(x=>x.pct>=70).slice(0,2);
+  let txt = "";
+  if(forts.length) txt += "Bien réussi : "+forts.map(f=>f.c).join(", ")+". ";
+  if(faibles.length) txt += "À retravailler : "+faibles.map(f=>`${f.c} (${fmt(f.pct)} %)`).join(", ")+".";
+  return txt.trim();
+}
+
 function segmentsFiche(el, avecRemplir, avecRemarques){
   const bodyRows = [], tailRows = [];
   etat.exercices.forEach(ex=>{
@@ -853,7 +888,14 @@ function segmentsFiche(el, avecRemplir, avecRemarques){
     tailRows.push(`<tr class="remplir"><td class="crit"></td><td class="crit">Réussite :</td><td colspan="2" class="ligne-remplir"></td></tr>`);
     tailRows.push(`<tr class="remplir"><td class="crit"></td><td class="crit">À retravailler :</td><td colspan="2" class="ligne-remplir"></td></tr>`);
   }
-  if(avecRemarques&&el.remarque) tailRows.push(`<tr class="remarque"><td colspan="4">Remarque : ${escHtml(el.remarque)}</td></tr>`);
+  if(avecRemarques){
+    let r = el.remarque||"";
+    if(!r){
+      const optAuto = document.getElementById("opt-rem-auto");
+      if(optAuto&&optAuto.checked && !toutesQuestions().every(q=>absent(el,q.id))) r = remarqueAuto(el);
+    }
+    if(r) tailRows.push(`<tr class="remarque"><td colspan="4">Remarque : ${escHtml(r)}</td></tr>`);
+  }
   return {bodyRows, tailRows,
     titre:`${escHtml(etat.titre||"Devoir")} — ${escHtml(etat.classe||"")}`,
     eleve:`${escHtml(el.nom)} ${escHtml(el.prenom)}`};
@@ -1298,7 +1340,30 @@ const LS_DEVOIRS = "correcteur.devoirs";
 function lireDevoirs(){
   try{ return JSON.parse(localStorage.getItem(LS_DEVOIRS)||"[]"); }catch(e){ return []; }
 }
-function ecrireDevoirs(d){ localStorage.setItem(LS_DEVOIRS, JSON.stringify(d)); }
+function ecrireDevoirs(d){
+  try{ localStorage.setItem(LS_DEVOIRS, JSON.stringify(d)); }
+  catch(err){
+    alert("Stockage local du navigateur saturé !\n"+
+      "Exportez vos devoirs en JSON (Fichiers ▾ → Sauvegarder en JSON) "+
+      "puis supprimez d'anciens devoirs de l'historique.");
+    throw err;
+  }
+}
+const QUOTA_ALERTE = 4*1024*1024;
+function majStockage(){
+  const el = document.getElementById("stockage-local");
+  if(!el) return;
+  let total = 0;
+  try{
+    [LS_DEVOIRS,"correcteur.palettes","correcteur.classes"].forEach(k=>{
+      total += (localStorage.getItem(k)||"").length*2;
+    });
+  }catch(e){}
+  const ko = Math.round(total/1024);
+  el.innerHTML = `Stockage local utilisé : <strong>${ko} Ko</strong> / ~5 Mo` +
+    (total>QUOTA_ALERTE? ` <span style="color:var(--rouge);font-weight:700">⚠ presque plein — exportez en JSON et purgez l'historique</span>`:"");
+  if(total>QUOTA_ALERTE) afficherToast("⚠ Stockage local presque plein — pensez à exporter en JSON");
+}
 let saveTm = null;
 function sauverDevoirNow(silencieux){
   clearTimeout(saveTm);
@@ -1310,6 +1375,7 @@ function sauverDevoirNow(silencieux){
   if(i>=0) d[i]=rec; else d.push(rec);
   ecrireDevoirs(d);
   rafraichirHistorique();
+  majStockage();
   if(!silencieux) afficherToast("Sauvegarde locale effectuée (navigateur) ✓");
   return true;
 }
@@ -1495,14 +1561,23 @@ function majPageCSS(){
 document.getElementById("opt-orientation").addEventListener("change", majPageCSS);
 document.getElementById("opt-marges").addEventListener("change", majPageCSS);
 
-document.getElementById("btn-options-pdf").onclick = (e)=>{
-  const p = document.getElementById("panneau-pdf");
-  p.hidden = !p.hidden;
-  e.stopPropagation();
-};
+function basculerPanneau(bouton, panneau){
+  const b = document.getElementById(bouton), p = document.getElementById(panneau);
+  b.onclick = (e)=>{
+    document.getElementById("panneau-pdf").hidden = true;
+    document.getElementById("panneau-fichiers").hidden = true;
+    p.hidden = false;
+    if(panneau==="panneau-fichiers") majStockage();
+    e.stopPropagation();
+  };
+}
+basculerPanneau("btn-options-pdf","panneau-pdf");
+basculerPanneau("btn-fichiers","panneau-fichiers");
 document.addEventListener("click", e=>{
-  const p = document.getElementById("panneau-pdf");
-  if(!p.hidden && !p.contains(e.target) && e.target.id!=="btn-options-pdf") p.hidden = true;
+  ["panneau-pdf","panneau-fichiers"].forEach(id=>{
+    const p = document.getElementById(id);
+    if(!p.hidden && !p.contains(e.target) && e.target.id!=="btn-options-pdf" && e.target.id!=="btn-fichiers") p.hidden = true;
+  });
 });
 
 document.getElementById("btn-recalc-stats").onclick = ()=>{ construireStats(); };
@@ -1515,6 +1590,8 @@ document.getElementById("btn-theme").onclick = ()=>{
 
 /* ================= Initialisation ================= */
 (function init(){
+  document.getElementById("version-app").textContent = "Correcteur "+VERSION;
+  document.title = "Correcteur "+VERSION+" — Aide à la correction";
   majPageCSS();
   rafraichirPalettes(); rafraichirClasses(); rafraichirHistorique();
   if(localStorage.getItem("correcteur.theme")==="sombre") document.body.classList.add("sombre");
