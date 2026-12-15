@@ -21,5 +21,7 @@ Ouvrir `index.html` dans un navigateur — aucune installation.
 - **Export CSV** du tableau de saisie : `Nom;Prénom;questions…` uniquement (sans colonnes Total/Note ni ligne de réussite), séparateur `;`, nombres à **point décimal** (0.5).
 - **Import CSV** d'un devoir (bouton « Importer CSV » dans l'en-tête) : reconnaît le format exporté par l'application et reconstruit exercices, questions, critères, élèves et notes. Décimales acceptées au format point ou virgule ; le point-virgule (ou tabulation) est le seul séparateur de colonnes. Barème déduit du maximum de chaque colonne — à vérifier après import.
 - **Thème sombre** (bouton ◐).
+- **Bouton « Recalculer »** sur les écrans Statistiques et Bilan de période.
+- **Découpage auto des fiches longues** (case « Découpage auto ») : si le tableau d'un élève dépasse la hauteur utile de la page, il est réparti sur 2 ou 3 colonnes dans sa fiche ; s'il est encore trop long, l'élève obtient ses propres pages et le tableau se scinde proprement page après page — aucun chevauchement.
 
 Sauvegarde/chargement manuel du devoir en JSON également disponible.
