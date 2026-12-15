@@ -22,6 +22,8 @@ Ouvrir `index.html` dans un navigateur — aucune installation.
 - **Import CSV** d'un devoir (bouton « Importer CSV » dans l'en-tête) : reconnaît le format exporté par l'application et reconstruit exercices, questions, critères, élèves et notes. Décimales acceptées au format point ou virgule ; le point-virgule (ou tabulation) est le seul séparateur de colonnes. Barème déduit du maximum de chaque colonne — à vérifier après import.
 - **Thème sombre** (bouton ◐).
 - **Bouton « Recalculer »** sur les écrans Statistiques et Bilan de période.
+- **Bouton « Sauvegarde locale »** : sauvegarde immédiate du devoir dans le navigateur, avec message de confirmation ; une sauvegarde locale est aussi déclenchée aux exports JSON et CSV.
+- **PDF** : cadre de fiche plus épais, en-têtes sans critère (nom de l'élève) sur fond noir, page de statistiques visuelle (blocs colorés, cartes par critère avec barres, histogramme). Les questions non traitées s'affichent « non fait ».
 - **Découpage auto des fiches longues** (case « Découpage auto ») : si le tableau d'un élève dépasse la hauteur utile de la page, il est réparti sur 2 ou 3 colonnes dans sa fiche ; s'il est encore trop long, l'élève obtient ses propres pages et le tableau se scinde proprement page après page — aucun chevauchement.
 
 Sauvegarde/chargement manuel du devoir en JSON également disponible.

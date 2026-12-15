@@ -154,6 +154,23 @@ header .actions .opt-check{display:flex;align-items:center;gap:6px;font-size:.85
   font-weight:600;background:#fff;border:2px solid var(--cyan);border-radius:8px;padding:6px 10px;cursor:pointer}
 header .actions .opt-check input{accent-color:var(--cyan-dark)}
 .pdf-stats{width:100%;border-collapse:collapse;font-size:var(--pdf-font,8.5pt);margin-top:4mm}
+.stats-visuel{padding:4mm;display:flex;flex-direction:column;gap:4mm}
+.stats-entete{display:flex;gap:4mm;align-items:center;justify-content:center;flex-wrap:wrap}
+.stats-bloc{display:flex;gap:3mm;align-items:center;background:#ffffcc;border:1pt solid #00d4e6;border-radius:2mm;padding:2mm 4mm;font-size:var(--pdf-font,8.5pt)}
+.stats-bloc strong{font-size:1.6em;color:#1a3f8f}
+.grille-criteres{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm}
+.carte-pdf{border:1.5pt solid #00d4e6;border-radius:2mm;overflow:hidden;background:#fff}
+.carte-pdf .t{background:#ffffcc;border-bottom:1pt solid #00d4e6;padding:1.5mm 2mm;font-weight:700;font-size:var(--pdf-font,8.5pt)}
+.carte-pdf .t small{font-weight:400;color:#555}
+.carte-pdf .p{padding:1.5mm 2mm 0;font-size:1.5em;font-weight:800}
+.carte-pdf .b{margin:1.5mm 2mm 2mm;height:2.5mm;background:#e2e8ea;border-radius:1mm}
+.carte-pdf .b > div{height:100%;border-radius:1mm}
+.carte-pdf .d{padding:0 2mm 1.5mm;color:#555;font-size:calc(var(--pdf-font,8.5pt) * .85)}
+.histo-pdf{display:flex;align-items:flex-end;gap:1.5mm;height:38mm;border-bottom:1pt solid #555;padding:0 2mm}
+.histo-pdf .col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}
+.histo-pdf .barre{width:85%;border-radius:1mm 1mm 0 0}
+.histo-pdf .legende{font-size:calc(var(--pdf-font,8.5pt) * .8);color:#555;margin-top:1mm}
+.titre-bloc-pdf{background:#111;color:#fff;font-weight:700;padding:1.5mm 2mm;border-radius:1mm;font-size:var(--pdf-font,8.5pt);align-self:flex-start}
 .pdf-stats th{background:#ffffcc;border:.5pt solid #000;padding:2mm;font-weight:700}
 .pdf-stats td{border:.5pt solid #000;padding:1.6mm 2.5mm;text-align:center}
 .pdf-stats td.crit{text-align:left;padding-left:3mm}
@@ -192,6 +209,7 @@ body.sombre table.questions th{background:#2c383f;color:#dfe6e9}
 #mesure-pdf .fiche{width:var(--mw,140mm);box-shadow:none}
 #mesure-pdf table.pdf{font-size:var(--pdf-font,8.5pt)}
 #mesure-pdf table.pdf th{padding:1.5mm 2mm}
+#mesure-pdf table.pdf th.nom-e{background:#111;color:#fff}
 #mesure-pdf table.pdf td{padding:1.2mm 2mm}
 #mesure-pdf table.pdf tr.remplir td{height:11mm}
 #mesure-pdf table.pdf tr.remarque td{border:none;text-align:left;font-style:italic;padding:1.5mm 3mm;white-space:normal}
@@ -203,6 +221,12 @@ body.sombre table.questions th{background:#2c383f;color:#dfe6e9}
 .page-pdf.pdf-long .fiche{width:170mm;margin:0 auto}
 .ecran h2.section .btn-recalc{float:right}
 
+#toast{position:fixed;bottom:24px;right:24px;z-index:100;background:#fff;border:2px solid var(--cyan);
+  border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.2);padding:12px 18px;font-weight:600;color:var(--bleu);
+  display:none;align-items:center;gap:10px}
+#toast .pastille{width:12px;height:12px;border-radius:50%;background:var(--vert)}
+body.sombre #toast{background:#242e33;color:#dfe6e9}
+
 /* ============ Impression : fiches élèves (1, 2 ou 4 par page) ============ */
 #zone-impression{display:none}
 @media print{
@@ -211,7 +235,7 @@ body.sombre table.questions th{background:#2c383f;color:#dfe6e9}
   .page-pdf{width:292mm;height:200mm;display:flex;align-items:center;justify-content:space-around;gap:6mm;page-break-after:always}
   .page-pdf.pdf1{justify-content:center}
   .page-pdf.pdf4{display:grid;grid-template-columns:48% 48%;place-items:center;align-content:center;row-gap:4mm}
-  .fiche{border:1.5px solid #00d4e6;border-radius:6mm;overflow:hidden;width:140mm;
+  .fiche{border:3px solid #00d4e6;border-radius:6mm;overflow:hidden;width:140mm;
     box-shadow:5mm 6mm 12mm rgba(0,0,0,.35);outline:1px solid rgba(0,0,0,.08)}
   .fiche h4{background:#00d4e6;color:#000;font-weight:700;text-align:center;padding:4mm;font-size:11pt;margin:0}
   table.pdf{width:100%;border-collapse:collapse;font-size:var(--pdf-font,8.5pt)}
@@ -222,6 +246,7 @@ body.sombre table.questions th{background:#2c383f;color:#dfe6e9}
   .page-pdf.pdf4 table.pdf td{padding:.7mm 1.5mm}
   .page-pdf.pdf4 table.pdf tr.remplir td{height:7mm}
   table.pdf th{background:#ffffcc;border:.5pt solid #000;padding:1.5mm 2mm;font-weight:700}
+  table.pdf th.nom-e{background:#111;color:#fff}
   table.pdf td{border:.5pt solid #000;padding:1.2mm 2mm;text-align:center}
   table.pdf td.crit,table.pdf td.q{text-align:left;padding-left:3mm}
   table.pdf tr.ex td,table.pdf tr.note td{background:#111;color:#fff;font-weight:700}
@@ -259,10 +284,11 @@ body.sombre table.questions th{background:#2c383f;color:#dfe6e9}
   .page-pdf.pdfP.pdf4{display:grid;grid-template-columns:48% 48%}
   .page-pdf.pdfP.pdf4 .fiche{width:100%;max-width:96mm}
   .page-pdf.pdfP .decoupe{border-left:none;border-top:1px dashed #999;width:96%;height:0}
-  .fiche{border:2px solid var(--cyan);border-radius:6mm;overflow:hidden;box-shadow:3px 4px 10px rgba(0,0,0,.15);width:48%}
+  .fiche{border:4px solid var(--cyan);border-radius:6mm;overflow:hidden;box-shadow:3px 4px 10px rgba(0,0,0,.15);width:48%}
   .fiche h4{background:var(--cyan);color:#000;font-weight:700;text-align:center;padding:12px;font-size:1rem;margin:0}
   table.pdf{width:100%;border-collapse:collapse;font-size:.82rem}
   table.pdf th{background:var(--jaune);border:1px solid #000;padding:6px;font-weight:700}
+  table.pdf th.nom-e{background:#111;color:#fff}
   table.pdf td{border:1px solid #000;padding:4px 8px;text-align:center}
   table.pdf td.crit,table.pdf td.q{text-align:left;padding-left:12px}
   table.pdf tr.ex td,table.pdf tr.note td{background:#111;color:#fff;font-weight:700}
@@ -284,6 +310,7 @@ body.sombre table.questions th{background:#2c383f;color:#dfe6e9}
   <div class="actions">
     <button class="btn secondary" id="btn-demo">Exemple</button>
     <button class="btn secondary" id="btn-json">Sauvegarder (JSON)</button>
+    <button class="btn secondary" id="btn-save-local" title="Sauvegarder dans le navigateur (stockage local)">Sauvegarde locale</button>
     <label class="btn secondary" style="display:inline-block">Charger
       <input type="file" id="file-json" accept=".json" hidden>
     </label>
@@ -390,9 +417,9 @@ body.sombre table.questions th{background:#2c383f;color:#dfe6e9}
   <section class="ecran" id="ecran-saisie">
     <h2 class="section">Tableau de saisie</h2>
     <p style="font-size:.85rem;color:var(--gris);margin-bottom:14px">
-      Saisissez les points obtenus (<strong>blocage au barème</strong>). Case vide = absent (jaune).
+      Saisissez les points obtenus (<strong>blocage au barème</strong>). Case vide = non fait (jaune).
       <strong>Entrée</strong> = élève suivant · <strong>Ctrl+Entrée</strong> = question suivante · flèches = déplacement ·
-      <strong>double-clic</strong> = barème complet · <strong>clic droit</strong> = absent.
+      <strong>double-clic</strong> = barème complet · <strong>clic droit</strong> = non fait.
     </p>
     <div class="div-table">
       <table class="saisie" id="table-saisie"></table>
@@ -433,6 +460,7 @@ body.sombre table.questions th{background:#2c383f;color:#dfe6e9}
 <!-- ================= ZONE IMPRESSION (hors main : masquée à l'écran, seule à l'impression) ================= -->
 <div id="zone-impression"></div>
 <div id="mesure-pdf" aria-hidden="true"></div>
+<div id="toast"><span class="pastille"></span><span id="toast-msg"></span></div>
 
 <script>
 "use strict";
@@ -581,7 +609,7 @@ function construireSaisie(){
   etat.exercices.forEach(ex=>{
     html += `<th class="ex-sep" colspan="${ex.questions.length}">${escHtml(ex.nom)} (${fmt(ptsExercice(ex))})</th>`;
   });
-  html += `<th class='col-tot' rowspan='2'>Total<br><small>/ ${fmt(totalBareme())}</small></th><th class='col-note' rowspan='2'>Note<br><small>/ ${fmt(etat.total)}</small></th><th rowspan='2' style='min-width:170px'>Remarque</th><th rowspan='2'>Tout<br>abs.</th></tr><tr>`;
+  html += `<th class='col-tot' rowspan='2'>Total<br><small>/ ${fmt(totalBareme())}</small></th><th class='col-note' rowspan='2'>Note<br><small>/ ${fmt(etat.total)}</small></th><th rowspan='2' style='min-width:170px'>Remarque</th><th rowspan='2'>Tout<br>NF</th></tr><tr>`;
   etat.exercices.forEach(ex=>ex.questions.forEach(q=>{
     html += `<th class="q-col">${escHtml(q.num)}<small>${escHtml(q.critere)} · ${fmt(q.pts)}</small></th>`;
   }));
@@ -592,11 +620,11 @@ function construireSaisie(){
     etat.exercices.forEach(ex=>ex.questions.forEach(q=>{
       const v = el.points[q.id];
       const cls = (v===undefined||v===null)?"abs":"";
-      html += `<td class="${cls}"><input type="number" min="0" max="${q.pts}" step="0.25" data-el="${el.id}" data-q="${q.id}" data-pts="${q.pts}" value="${v!==undefined&&v!==null?v:""}" placeholder="—" title="Barème : ${fmt(q.pts)} pts — double-clic : barème complet · clic droit : absent"></td>`;
+      html += `<td class="${cls}"><input type="number" min="0" max="${q.pts}" step="0.25" data-el="${el.id}" data-q="${q.id}" data-pts="${q.pts}" value="${v!==undefined&&v!==null?v:""}" placeholder="—" title="Barème : ${fmt(q.pts)} pts — double-clic : barème complet · clic droit : non fait"></td>`;
     }));
     html += `<td class="tot col-tot">${fmt(noteEleve(el))}</td><td class="tot col-note" style="color:${couleurNote(noteSur20(el),etat.total)}">${fmt(noteSur20(el))}</td>`;
     html += `<td><input type="text" class="rem" data-el="${el.id}" value="${escHtml(el.remarque||"")}" placeholder="Remarque individuelle…"></td>`;
-    html += `<td><button class="btn small secondary" data-absall="${el.id}" title="Marquer absent à tout le devoir">abs.</button></td></tr>`;
+    html += `<td><button class="btn small secondary" data-absall="${el.id}" title="Marquer non fait à tout le devoir">NF</button></td></tr>`;
   });
   html += "</tbody>";
 
@@ -738,7 +766,7 @@ function construireStats(){
       <div class="titre">${escHtml(g.critere)} <small style="font-weight:400;color:#6b7280">(${g.qs.join(", ")})</small></div>
       <div class="pct" style="color:${couleurPct(pct)}">${fmt(pct)}%</div>
       <div class="barre"><div style="width:${pct}%;background:${couleurPct(pct)}"></div></div>
-      <div class="detail">Moyenne par copie : ${fmt(moyenne)} / ${fmt(g.pts)} pts · ${g.presents} réponse(s) · ${g.absents} absent(s)</div>`;
+      <div class="detail">Moyenne par copie : ${fmt(moyenne)} / ${fmt(g.pts)} pts · ${g.presents} réponse(s) · ${g.absents} non fait(s)</div>`;
     c.appendChild(carte);
   });
 
@@ -777,12 +805,12 @@ function segmentsFiche(el, avecRemplir, avecRemarques){
     bodyRows.push({t:"ex", h:`<tr class="ex"><td class="crit"></td><td class="q">${escHtml(ex.nom)}</td><td>${fmt(ptsExercice(ex))}</td><td>${fmt(tEx)}</td></tr>`});
     ex.questions.forEach(q=>{
       const v = val(el,q.id);
-      bodyRows.push({t:"q", h:`<tr><td class="crit">${escHtml(q.critere)}</td><td class="q">${escHtml(q.num)}</td><td>${fmt(q.pts)}</td><td class="${v===undefined||v===null?"absent":""}">${v===undefined||v===null?"abs.":fmt(v)}</td></tr>`});
+      bodyRows.push({t:"q", h:`<tr><td class="crit">${escHtml(q.critere)}</td><td class="q">${escHtml(q.num)}</td><td>${fmt(q.pts)}</td><td class="${v===undefined||v===null?"absent":""}">${v===undefined||v===null?"non fait":fmt(v)}</td></tr>`});
     });
   });
   const note = noteEleve(el);
   const absNote = note===0 && toutesQuestions().every(q=>absent(el,q.id));
-  tailRows.push(`<tr class="note"><td class="crit"></td><td class="q">Note</td><td>${fmt(totalBareme())}</td><td>${absNote?"abs.":fmt(note)+" / "+fmt(etat.total)}</td></tr>`);
+  tailRows.push(`<tr class="note"><td class="crit"></td><td class="q">Note</td><td>${fmt(totalBareme())}</td><td>${absNote?"non fait":fmt(note)+" / "+fmt(etat.total)}</td></tr>`);
   if(avecRemplir){
     tailRows.push(`<tr class="remplir"><td class="crit"></td><td class="crit">Réussite :</td><td colspan="2" class="ligne-remplir"></td></tr>`);
     tailRows.push(`<tr class="remplir"><td class="crit"></td><td class="crit">À retravailler :</td><td colspan="2" class="ligne-remplir"></td></tr>`);
@@ -797,7 +825,7 @@ function ficheDom(d, colonnes){
   const f = document.createElement("div");
   f.className = "fiche";
   const tables = colonnes.map(rows=>
-    `<table class="pdf"><thead><tr><th>Critères</th><th>Question</th><th>Barème</th><th>${d.eleve}</th></tr></thead><tbody>${rows.map(r=>r.h!==undefined?r.h:r).join("")}</tbody></table>`);
+    `<table class="pdf"><thead><tr><th>Critères</th><th>Question</th><th>Barème</th><th class="nom-e">${d.eleve}</th></tr></thead><tbody>${rows.map(r=>r.h!==undefined?r.h:r).join("")}</tbody></table>`);
   f.innerHTML = `<h4>${d.titre}</h4>` + tables.join("");
   if(colonnes.length>1) f.classList.add("multi");
   return f;
@@ -926,6 +954,7 @@ function construirePageStatsPDF(z){
   const presents = etat.eleves.filter(el=>toutesQuestions().some(q=>!absent(el,q.id)));
   const notes = presents.map(noteSur20);
   const moyenne = notes.length? notes.reduce((a,b)=>a+b,0)/notes.length : 0;
+  const reussis = notes.filter(n=>n>=etat.total/2).length;
   // regroupement par critère
   const groupes = {};
   toutesQuestions().forEach(q=>{
@@ -938,35 +967,47 @@ function construirePageStatsPDF(z){
     g.baremeRepondu += st.presents*q.pts;
     g.absents += st.absents;
   });
-  let rowsCrit = "";
-  Object.values(groupes).forEach(g=>{
+  const cartes = Object.values(groupes).map(g=>{
     const pct = g.baremeRepondu? g.obtenu/g.baremeRepondu*100 : 0;
     const moy = g.baremeRepondu? g.obtenu/g.baremeRepondu*g.pts : 0;
-    rowsCrit += `<tr><td class="crit">${escHtml(g.critere)}</td><td>${g.qs.join(", ")}</td><td>${fmt(g.pts)}</td><td>${fmt(moy)}</td><td>${fmt(pct)} %</td><td>${g.absents}</td></tr>`;
-  });
-  // répartition des notes par tranche
+    const coul = couleurPct(pct);
+    return `<div class="carte-pdf">
+      <div class="t">${escHtml(g.critere)} <small>(${g.qs.join(", ")})</small></div>
+      <div class="p" style="color:${coul}">${fmt(pct)} %</div>
+      <div class="b"><div style="width:${pct}%;background:${coul}"></div></div>
+      <div class="d">Moyenne/copie : ${fmt(moy)} / ${fmt(g.pts)} pts · ${g.absents} non fait(s)</div>
+    </div>`;
+  }).join("");
+  // histogramme des notes
   const nT = 10, tranches = new Array(nT).fill(0);
   notes.forEach(n=>{ tranches[Math.min(nT-1,Math.floor(n/etat.total*nT))]++; });
-  const ligne = `<tr class="titre"><td colspan="6">Répartition des notes (par tranche de ${fmt(etat.total/10)})</td></tr>
-    <tr><td class="crit">Tranche</td>${tranches.map((_,i)=>`<td>${fmt(i*etat.total/10)}–${fmt((i+1)*etat.total/10)}</td>`).join("")}</tr>
-    <tr><td class="crit">Copies</td>${tranches.map(n=>`<td>${n}</td>`).join("")}</tr>`;
+  const maxi = Math.max(...tranches,1);
+  const histo = tranches.map((n,i)=>{
+    const coul = i<nT/2? "#c0392b" : i<nT*0.65? "#f39c12" : "#27ae60";
+    return `<div class="col"><div class="barre" style="height:${n/maxi*100}%;background:${coul}"></div><div class="legende">${n}<br>${fmt(i*etat.total/nT)}–${fmt((i+1)*etat.total/nT)}</div></div>`;
+  }).join("");
   const page = document.createElement("div");
   page.className = "page-pdf "+(document.getElementById("opt-orientation").value==="portrait"?"pdfP ":"")+"pdf1";
   page.innerHTML = `
     <div class="conteneur-stats">
       <h4>${escHtml(etat.titre||"Devoir")} — ${escHtml(etat.classe||"")} · Statistiques de la classe</h4>
-      <table class="pdf-stats">
-        <tr><td class="crit" style="width:40mm">Moyenne de classe</td><td colspan="5"><strong>${fmt(moyenne)} / ${fmt(etat.total)}</strong> · ${presents.length} copie(s) corrigée(s)</td></tr>
-        <tr class="titre"><td colspan="6">Réussite par critère</td></tr>
-        <tr><th style="text-align:left">Critère</th><th>Questions</th><th>Barème total</th><th>Moyenne/copie</th><th>Réussite</th><th>Absents</th></tr>
-        ${rowsCrit}
-        ${ligne}
-      </table>
+      <div class="stats-visuel">
+        <div class="stats-entete">
+          <div class="stats-bloc">Moyenne de classe&nbsp;: <strong>${fmt(moyenne)}</strong> / ${fmt(etat.total)}</div>
+          <div class="stats-bloc">Copies corrigées&nbsp;: <strong>${presents.length}</strong></div>
+          <div class="stats-bloc">Réussite (≥ ${fmt(etat.total/2)})&nbsp;: <strong style="color:${couleurPct(presents.length?reussis/presents.length*100:0)}">${presents.length?fmt(reussis/presents.length*100):0} %</strong></div>
+        </div>
+        <div class="titre-bloc-pdf">Réussite par critère</div>
+        <div class="grille-criteres">${cartes}</div>
+        <div class="titre-bloc-pdf">Répartition des notes (tranches de ${fmt(etat.total/10)} point${etat.total/10>1?"s":""})</div>
+        <div class="histo-pdf">${histo}</div>
+      </div>
     </div>`;
   z.appendChild(page);
 }
 
 document.getElementById("btn-csv").onclick = ()=>{
+  sauverDevoirNow(true);
   if(!etat.eleves.length){ alert("Aucun élève à exporter."); return; }
   const SEP = ";";
   const csv = [];
@@ -1087,6 +1128,7 @@ document.getElementById("btn-pdf").onclick = ()=>{
 
 /* ---------- JSON save/load ---------- */
 document.getElementById("btn-json").onclick = ()=>{
+  sauverDevoirNow(true);
   const blob = new Blob([JSON.stringify(etat,null,2)],{type:"application/json"});
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -1188,7 +1230,7 @@ function construireParEleve(notes, moyenne){
     const nbOk = Object.values(cps).filter(v=>v.bar>0&&v.obtenu/v.bar*100>=seuilM).length;
     const nbTot = Object.values(cps).filter(v=>v.bar>0).length;
     html += `<tr><td class="g">${escHtml(el.nom)} ${escHtml(el.prenom)}</td>
-      <td style="color:${couleurNote(n,etat.total)};font-weight:700">${absTout?"abs.":fmt(n)+" / "+fmt(etat.total)}</td>
+      <td style="color:${couleurNote(n,etat.total)};font-weight:700">${absTout?"non fait":fmt(n)+" / "+fmt(etat.total)}</td>
       <td>${absTout?"—":pctile+"<sup>e</sup> percentile"}</td>
       <td>${absTout?"—":(chips||"—")}</td>
       <td>${absTout?"—":nbOk+"/"+nbTot+" maîtrisés"}</td></tr>`;
@@ -1206,19 +1248,34 @@ function lireDevoirs(){
 }
 function ecrireDevoirs(d){ localStorage.setItem(LS_DEVOIRS, JSON.stringify(d)); }
 let saveTm = null;
+function sauverDevoirNow(silencieux){
+  clearTimeout(saveTm);
+  if(!etat.titre && !etat.eleves.length && !totalBareme()) return false;
+  if(!etat.id) etat.id = "d"+Date.now();
+  const d = lireDevoirs();
+  const i = d.findIndex(x=>x.id===etat.id);
+  const rec = {id:etat.id, nom:etat.titre||"(sans titre)", etat:JSON.parse(JSON.stringify(etat))};
+  if(i>=0) d[i]=rec; else d.push(rec);
+  ecrireDevoirs(d);
+  rafraichirHistorique();
+  if(!silencieux) afficherToast("Sauvegarde locale effectuée (navigateur) ✓");
+  return true;
+}
 function sauverDevoir(){
   clearTimeout(saveTm);
-  saveTm = setTimeout(()=>{
-    if(!etat.titre && !etat.eleves.length && !totalBareme()) return;
-    if(!etat.id) etat.id = "d"+Date.now();
-    const d = lireDevoirs();
-    const i = d.findIndex(x=>x.id===etat.id);
-    const rec = {id:etat.id, nom:etat.titre||"(sans titre)", etat:JSON.parse(JSON.stringify(etat))};
-    if(i>=0) d[i]=rec; else d.push(rec);
-    ecrireDevoirs(d);
-    rafraichirHistorique();
-  },400);
+  saveTm = setTimeout(()=>sauverDevoirNow(true),400);
 }
+function afficherToast(msg){
+  const t = document.getElementById("toast");
+  document.getElementById("toast-msg").textContent = msg;
+  t.style.display = "flex";
+  clearTimeout(t._tm);
+  t._tm = setTimeout(()=>t.style.display="none", 2600);
+}
+document.getElementById("btn-save-local").onclick = ()=>{
+  if(sauverDevoirNow(false)) afficherToast("Devoir sauvegardé localement dans le navigateur ✓");
+  else alert("Rien à sauvegarder : créez d'abord un devoir.");
+};
 function chargerDevoir(id){
   const d = lireDevoirs().find(x=>x.id===id);
   if(!d) return;
