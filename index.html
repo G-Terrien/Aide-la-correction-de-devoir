@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Correcteur — Aide à la correction</title>
+<style>
+:root{
+  --cyan:#00d4e6;
+  --cyan-dark:#00a8b8;
+  --jaune:#ffffcc;
+  --bleu:#1a3f8f;
+  --rouge:#c0392b;
+  --gris:#6b7280;
+  --fond:#f4f7f8;
+  --blanc:#ffffff;
+  --vert:#27ae60;
+  --orange:#f39c12;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--fond);color:#222}
+
+/* ============ En-tête ============ */
+header{
+  background:var(--blanc);
+  border-bottom:4px solid var(--cyan);
+  box-shadow:0 3px 10px rgba(0,0,0,.08);
+  padding:14px 28px;
+  display:flex;align-items:center;gap:16px;
+  position:sticky;top:0;z-index:50;
+}
+header .logo{
+  width:44px;height:44px;border-radius:50%;
+  border:3px solid var(--cyan);
+  display:flex;align-items:center;justify-content:center;
+  color:var(--bleu);font-weight:800;font-size:20px;
+  box-shadow:2px 3px 6px rgba(0,0,0,.15);
+}
+header h1{color:var(--bleu);font-size:1.35rem}
+header h1 small{color:var(--gris);font-weight:400;font-size:.8rem;display:block}
+header .actions{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
+
+/* ============ Boutons ============ */
+.btn{
+  border:none;border-radius:8px;padding:9px 16px;font-size:.92rem;
+  cursor:pointer;font-weight:600;color:#fff;background:var(--cyan-dark);
+  box-shadow:0 2px 5px rgba(0,0,0,.15);transition:.15s;
+}
+.btn:hover{background:var(--cyan);transform:translateY(-1px)}
+.btn.secondary{background:#fff;color:var(--bleu);border:2px solid var(--cyan)}
+.btn.secondary:hover{background:var(--jaune)}
+.btn.danger{background:var(--rouge)}
+.btn.small{padding:4px 10px;font-size:.8rem;border-radius:6px}
+
+/* ============ Navigation écrans ============ */
+nav.onglets{display:flex;gap:6px;padding:16px 28px 0;max-width:1300px;margin:0 auto}
+nav.onglets button{
+  padding:10px 22px;border:none;background:#e2e8ea;cursor:pointer;
+  border-radius:10px 10px 0 0;font-size:.95rem;font-weight:600;color:var(--gris);
+}
+nav.onglets button.actif{background:var(--blanc);color:var(--bleu);border-top:3px solid var(--cyan)}
+
+main{max-width:1300px;margin:0 auto;padding:0 28px 60px}
+section.ecran{display:none;background:var(--blanc);border-radius:0 12px 12px 12px;
+  padding:24px;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+section.ecran.actif{display:block}
+
+h2.section{color:var(--bleu);border-bottom:2px solid var(--cyan);padding-bottom:6px;margin-bottom:18px;font-size:1.15rem}
+h3.bloc{color:var(--bleu);margin:14px 0 8px;font-size:1rem}
+
+/* ============ Champs ============ */
+label{font-size:.85rem;color:var(--gris);font-weight:600;display:block;margin-bottom:4px}
+input[type=text],input[type=number],select{
+  border:2px solid #d5dde0;border-radius:8px;padding:8px 10px;font-size:.95rem;
+  background:#fff;transition:border .15s;width:100%;
+}
+input:focus{border-color:var(--cyan);outline:none}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+
+/* ============ Cartes exercices ============ */
+.exercice{
+  border:2px solid var(--cyan);border-radius:10px;margin-bottom:14px;
+  background:#fff;box-shadow:2px 3px 8px rgba(0,0,0,.1);overflow:hidden;
+}
+.exercice > .titre-ex{
+  background:var(--jaune);padding:10px 14px;display:flex;align-items:center;gap:10px;
+  font-weight:700;color:#000;
+}
+.exercice > .titre-ex input{border:2px solid transparent;background:transparent;font-weight:700;font-size:1rem;padding:4px 8px}
+.exercice > .titre-ex input:focus{border-color:var(--cyan);background:#fff}
+.exercice .total-ex{margin-left:auto;font-weight:700;color:var(--bleu);white-space:nowrap}
+table.questions{width:100%;border-collapse:collapse;font-size:.9rem}
+table.questions th{background:#eef4f5;color:var(--bleu);padding:7px;text-align:left;font-size:.8rem}
+table.questions td{padding:5px 7px;border-top:1px solid #e5ebee}
+table.questions input[type=text],table.questions input[type=number]{padding:5px 7px}
+table.questions input[type=number]{width:90px;text-align:center}
+.btn.ligne{background:none;border:none;color:var(--rouge);font-size:1.1rem;cursor:pointer;font-weight:700}
+
+/* ============ Tableau à double entrée ============ */
+.div-table{overflow:auto;border-radius:10px;border:2px solid var(--cyan);box-shadow:2px 3px 8px rgba(0,0,0,.1)}
+table.saisie{border-collapse:sticky;collapse:collapse;font-size:.85rem;min-width:100%}
+table.saisie th,table.saisie td{border:1px solid #d8e0e2;padding:4px 7px;white-space:nowrap}
+table.saisie thead th{position:sticky;top:0;background:var(--jaune);color:#000;font-weight:700;z-index:5}
+table.saisie thead th.q-col small{display:block;font-weight:400;font-size:.68rem;color:var(--gris)}
+table.saisie thead th.ex-sep{background:var(--cyan);color:#fff}
+table.saisie td input[type=number]{
+  width:64px;text-align:center;padding:3px 4px;border:1px solid transparent;background:#fdfdfd;
+}
+table.saisie td input[type=number]:focus{border-color:var(--cyan);background:#fff}
+table.saisie td.tot{background:#eef4f5;font-weight:700;color:var(--bleu);text-align:center}
+table.saisie tr:nth-child(even) td{background:#fafcfc}
+table.saisie td.abs{background:var(--jaune)!important}
+.tot-ligne,.tot-col{font-weight:700;color:var(--bleu)}
+.stat-mini{font-size:.68rem;color:var(--gris);display:block;text-align:center}
+.pct-bar{height:5px;border-radius:3px;background:#e2e8ea;margin-top:2px}
+.pct-bar > div{height:100%;border-radius:3px}
+
+/* ============ Stats ============ */
+.stat-cartes{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-bottom:22px}
+.carte{
+  border:2px solid var(--cyan);border-radius:10px;background:#fff;
+  box-shadow:2px 3px 8px rgba(0,0,0,.1);padding:12px 14px;
+}
+.carte .titre{font-weight:700;color:#000;background:var(--jaune);margin:-12px -14px 10px;padding:8px 14px;border-bottom:2px solid var(--cyan);border-radius:8px 8px 0 0}
+.carte .pct{font-size:1.7rem;font-weight:800;color:var(--bleu)}
+.carte .barre{height:9px;background:#e2e8ea;border-radius:5px;margin:8px 0;overflow:hidden}
+.carte .barre > div{height:100%;border-radius:5px}
+.carte .detail{font-size:.8rem;color:var(--gris)}
+
+/* ============ Impression : 1 fiche par élève, 2 par page A4 paysage ============ */
+#zone-impression{display:none}
+@media print{
+  body > *:not(#zone-impression){display:none!important}
+  #zone-impression{display:block!important}
+  @page{size:A4 landscape;margin:5mm}
+  .page-pdf{width:292mm;height:200mm;display:flex;align-items:center;justify-content:space-around;page-break-after:always}
+  .fiche{border:1.5px solid #00d4e6;border-radius:6mm;overflow:hidden;box-shadow:3px 4px 8px rgba(0,0,0,.2);width:140mm}
+  .fiche h4{background:#00d4e6;color:#000;font-weight:700;text-align:center;padding:4mm;font-size:11pt;margin:0}
+  table.pdf{width:100%;border-collapse:collapse;font-size:8.5pt}
+  table.pdf th{background:#ffffcc;border:.5pt solid #000;padding:1.5mm 2mm;font-weight:700}
+  table.pdf td{border:.5pt solid #000;padding:1.2mm 2mm;text-align:center}
+  table.pdf td.crit,table.pdf td.q{text-align:left;padding-left:3mm}
+  table.pdf tr.ex td,table.pdf tr.note td{background:#111;color:#fff;font-weight:700}
+  table.pdf tr.note td{background:#00a8b8;color:#fff;font-weight:700;font-size:9.5pt}
+  table.pdf tr.ex td.crit,table.pdf tr.note td.crit{background:#111;color:#fff}
+  td.absent{color:#999;font-style:italic}
+}
+@media screen{
+  .page-pdf{background:#fff;box-shadow:0 4px 16px rgba(0,0,0,.15);padding:20px;margin:0 auto 20px;max-width:1200px;
+    display:flex;align-items:center;justify-content:space-around;gap:20px;min-height:500px;border-radius:10px}
+  .fiche{border:2px solid var(--cyan);border-radius:6mm;overflow:hidden;box-shadow:3px 4px 10px rgba(0,0,0,.15);width:48%}
+  .fiche h4{background:var(--cyan);color:#000;font-weight:700;text-align:center;padding:12px;font-size:1rem;margin:0}
+  table.pdf{width:100%;border-collapse:collapse;font-size:.82rem}
+  table.pdf th{background:var(--jaune);border:1px solid #000;padding:6px;font-weight:700}
+  table.pdf td{border:1px solid #000;padding:4px 8px;text-align:center}
+  table.pdf td.crit,table.pdf td.q{text-align:left;padding-left:12px}
+  table.pdf tr.ex td,table.pdf tr.note td{background:#111;color:#fff;font-weight:700}
+  table.pdf tr.note td{background:var(--cyan-dark)}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">√</div>
+  <h1>Correcteur<small id="sous-titre">Aide à la correction — G. Terrien</small></h1>
+  <div class="actions">
+    <button class="btn secondary" id="btn-demo">Exemple</button>
+    <button class="btn secondary" id="btn-json">Sauvegarder (JSON)</button>
+    <label class="btn secondary" style="display:inline-block">Charger
+      <input type="file" id="file-json" accept=".json" hidden>
+    </label>
+    <button class="btn" id="btn-pdf">Générer le PDF</button>
+  </div>
+</header>
+
+<nav class="onglets">
+  <button data-ecran="devoir" class="actif">1 · Devoir &amp; barème</button>
+  <button data-ecran="saisie">2 · Saisie des notes</button>
+  <button data-ecran="stats">3 · Statistiques</button>
+</nav>
+
+<main>
+  <!-- ================= ÉCRAN 1 : DEVOIR ================= -->
+  <section class="ecran actif" id="ecran-devoir">
+    <h2 class="section">Créer le devoir</h2>
+    <div class="grid3" style="margin-bottom:20px">
+      <div><label>Titre du devoir</label><input type="text" id="dev-titre" placeholder="DS1 — Suites et fonctions"></div>
+      <div><label>Classe</label><input type="text" id="dev-classe" placeholder="TSpé 1"></div>
+      <div><label>Note sur</label><input type="number" id="dev-total" value="20" min="1" step="0.5"></div>
+    </div>
+
+    <h3 class="bloc">Exercices et questions</h3>
+    <div id="liste-exercices"></div>
+    <button class="btn" id="btn-add-ex">+ Ajouter un exercice</button>
+
+    <h3 class="bloc">Élèves</h3>
+    <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
+      <div><label>Nom</label><input type="text" id="el-nom" placeholder="Nom"></div>
+      <div><label>Prénom</label><input type="text" id="el-prenom" placeholder="Prénom"></div>
+      <button class="btn" id="btn-add-eleve">+ Ajouter l'élève</button>
+      <button class="btn secondary" id="btn-add-classe-eleve">Coller une liste (NOM;Prénom par ligne)</button>
+    </div>
+    <div id="zone-collage" style="display:none;margin-top:10px">
+      <label>Liste des élèves</label>
+      <textarea id="ta-eleves" rows="8" style="width:100%;border:2px solid #d5dde0;border-radius:8px;padding:8px;font-family:inherit" placeholder="ROCHER;Maëline&#10;DIONIS DU SÉJOUR;Constance"></textarea>
+      <button class="btn" id="btn-valider-liste" style="margin-top:8px">Importer la liste</button>
+    </div>
+    <div style="margin-top:16px" id="compteur-eleves"></div>
+  </section>
+
+  <!-- ================= ÉCRAN 2 : SAISIE ================= -->
+  <section class="ecran" id="ecran-saisie">
+    <h2 class="section">Tableau de saisie</h2>
+    <p style="font-size:.85rem;color:var(--gris);margin-bottom:14px">
+      Saisissez les points obtenus. Laisser vide = absent (case jaune). Navigation avec les touches fléchées.
+    </p>
+    <div class="div-table">
+      <table class="saisie" id="table-saisie"></table>
+    </div>
+    <div style="margin-top:12px;font-size:.85rem;color:var(--gris)" id="resume-saisie"></div>
+  </section>
+
+  <!-- ================= ÉCRAN 3 : STATS ================= -->
+  <section class="ecran" id="ecran-stats">
+    <h2 class="section">Statistiques de réussite</h2>
+    <div class="grid3" id="stats-generales" style="margin-bottom:22px"></div>
+    <div class="stat-cartes" id="stats-questions"></div>
+    <h3 class="bloc">Répartition des notes</h3>
+    <div id="histogramme" style="display:flex;align-items:flex-end;gap:8px;height:200px;border-bottom:2px solid var(--gris);padding:0 10px"></div>
+  </section>
+
+  <!-- ================= ZONE IMPRESSION ================= -->
+  <div id="zone-impression"></div>
+</main>
+
+<script>
+"use strict";
+const CYAN="#00d4e6", CYAND="#00a8b8", JAUNE="#ffffcc", BLEU="#1a3f8f";
+
+/* ---------- État ---------- */
+let etat = { titre:"", classe:"", total:20,
+  exercices:[], eleves:[] };
+let uid = 1;
+const nid = () => uid++;
+
+function nouvelleQuestion(num,critere,pts){ return {id:nid(),num,critere,pts}; }
+function nouvelExercice(nom,questions){ return {id:nid(),nom,questions:questions||[]}; }
+function nouvelEleve(nom,prenom){ return {id:nid(),nom,prenom,points:{}}; }
+
+const toutesQuestions = () => etat.exercices.flatMap(e=>e.questions.map(q=>({...q,exNom:e.nom})));
+const ptsExercice = ex => ex.questions.reduce((s,q)=>s+q.pts,0);
+const totalBareme = () => etat.exercices.reduce((s,ex)=>s+ptsExercice(ex),0);
+const findEx = id => etat.exercices.find(e=>e.id===id);
+
+const val = (el,qid) => el.points[qid];
+const noteEleve = el => toutesQuestions().reduce((s,q)=>s+(val(el,q.id)||0),0);
+const noteSur20 = el => { const t=totalBareme(); return t? noteEleve(el)/t*etat.total : 0; };
+const absent = (el,qid) => val(el,qid)===undefined||val(el,qid)===null;
+
+const fmt = n => (Math.round(n*100)/100).toString().replace(".",",");
+
+/* ---------- Onglets ---------- */
+document.querySelectorAll("nav.onglets button").forEach(b=>{
+  b.onclick=()=>{afficherEcran(b.dataset.ecran)};
+});
+function afficherEcran(nom){
+  document.querySelectorAll("nav.onglets button").forEach(b=>b.classList.toggle("actif",b.dataset.ecran===nom));
+  document.querySelectorAll("section.ecran").forEach(s=>s.classList.toggle("actif",s.id==="ecran-"+nom));
+  if(nom==="saisie") construireSaisie();
+  if(nom==="stats") construireStats();
+}
+
+/* ---------- Écran 1 : devoir ---------- */
+function rafraichirDevoir(){
+  etat.titre = document.getElementById("dev-titre").value;
+  etat.classe = document.getElementById("dev-classe").value;
+  etat.total = parseFloat(document.getElementById("dev-total").value)||20;
+  const exs = etat.exercices;
+  const c = document.getElementById("liste-exercices");
+  c.innerHTML = "";
+  exs.forEach((ex,i)=>{
+    const div = document.createElement("div");
+    div.className = "exercice";
+    const t = ptsExercice(ex);
+    div.innerHTML = `
+      <div class="titre-ex">
+        <input type="text" value="${escHtml(ex.nom)}" data-exnom="${ex.id}" aria-label="Nom de l'exercice">
+        <span class="total-ex">${fmt(t)} pts</span>
+        <button class="btn small danger" data-suppr-ex="${ex.id}">Supprimer l'exercice</button>
+      </div>
+      <table class="questions">
+        <thead><tr><th style="width:110px">N° question</th><th>Dénomination / critère</th><th style="width:110px">Points</th><th style="width:40px"></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div style="padding:8px 12px"><button class="btn small" data-add-q="${ex.id}">+ Question</button></div>`;
+    const tbody = div.querySelector("tbody");
+    ex.questions.forEach((q,j)=>{
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><input type="text" value="${escHtml(q.num)}" data-qnum="${q.id}" placeholder="A1"></td>
+        <td><input type="text" value="${escHtml(q.critere)}" data-qcrit="${q.id}" placeholder="Calcul…"></td>
+        <td><input type="number" value="${q.pts}" min="0" step="0.25" data-qpts="${q.id}"></td>
+        <td><button class="ligne" data-suppr-q="${q.id}" title="Supprimer">×</button></td>`;
+      tbody.appendChild(tr);
+    });
+    c.appendChild(div);
+  });
+  document.getElementById("compteur-eleves").innerHTML =
+    etat.eleves.length
+      ? `<strong style="color:${BLEU}">${etat.eleves.length}</strong> élève(s) · barème total : <strong style="color:${BLEU}">${fmt(totalBareme())}</strong> pts` + (Math.abs(totalBareme()-etat.total)>0.001&&totalBareme()>0?` <span style="color:var(--rouge)">(≠ note sur ${fmt(etat.total)})</span>`:"")
+      : "Aucun élève pour le moment.";
+  majSousTitre();
+}
+function majSousTitre(){
+  document.getElementById("sous-titre").textContent =
+    (etat.titre?etat.titre+" — ":"") + (etat.classe?etat.classe:"") + " · Aide à la correction";
+}
+
+document.getElementById("dev-titre").addEventListener("input",majSousTitre);
+document.getElementById("dev-classe").addEventListener("input",majSousTitre);
+document.getElementById("dev-total").addEventListener("input",rafraichirDevoir);
+
+document.getElementById("btn-add-ex").onclick = ()=>{ etat.exercices.push(nouvelExercice("EX"+(etat.exercices.length+1))); rafraichirDevoir(); };
+
+document.getElementById("liste-exercices").addEventListener("click",e=>{
+  const t = e.target;
+  if(t.dataset.supprEx!==undefined){ etat.exercices = etat.exercices.filter(x=>x.id!=t.dataset.supprEx); rafraichirDevoir(); }
+  else if(t.dataset.addQ!==undefined){ findEx(+t.dataset.addQ).questions.push(nouvelleQuestion("","",1)); rafraichirDevoir(); }
+  else if(t.dataset.supprQ!==undefined){
+    const qid = +t.dataset.supprQ;
+    etat.exercices.forEach(ex=>ex.questions=ex.questions.filter(q=>q.id!==qid));
+    etat.eleves.forEach(el=>delete el.points[qid]);
+    rafraichirDevoir();
+  }
+});
+document.getElementById("liste-exercices").addEventListener("input",e=>{
+  const t = e.target;
+  if(t.dataset.exnom!==undefined){ findEx(+t.dataset.exnom).nom = t.value; clearTimeout(t._tm); t._tm=setTimeout(rafraichirDevoir,300); }
+  if(t.dataset.qnum!==undefined){ const q=trouverQ(+t.dataset.qnum); if(q)q.num=t.value; }
+  if(t.dataset.qcrit!==undefined){ const q=trouverQ(+t.dataset.qcrit); if(q)q.critere=t.value; }
+  if(t.dataset.qpts!==undefined){
+    const q=trouverQ(+t.dataset.qpts); if(q)q.pts=parseFloat(t.value)||0;
+    clearTimeout(t._tm); t._tm=setTimeout(rafraichirDevoir,300);
+  }
+});
+function trouverQ(qid){
+  for(const ex of etat.exercices){ const q=ex.questions.find(q=>q.id===qid); if(q)return q; }
+  return null;
+}
+
+/* élèves */
+document.getElementById("btn-add-eleve").onclick = ()=>{
+  const n=document.getElementById("el-nom").value.trim(), p=document.getElementById("el-prenom").value.trim();
+  if(!n){ alert("Saisir au moins un nom."); return; }
+  etat.eleves.push(nouvelEleve(n.toUpperCase(),p));
+  document.getElementById("el-nom").value=""; document.getElementById("el-prenom").value="";
+  rafraichirDevoir();
+};
+document.getElementById("btn-add-classe-eleve").onclick = ()=>{
+  document.getElementById("zone-collage").style.display="block";
+};
+document.getElementById("btn-valider-liste").onclick = ()=>{
+  const lignes = document.getElementById("ta-eleves").value.split(/\n/).map(l=>l.trim()).filter(Boolean);
+  lignes.forEach(l=>{
+    const [n,...rest]=l.split(/[;,\t]/);
+    etat.eleves.push(nouvelEleve((n||l).toUpperCase(),rest.join(" ").trim()));
+  });
+  document.getElementById("ta-eleves").value="";
+  document.getElementById("zone-collage").style.display="none";
+  rafraichirDevoir();
+};
+
+/* ---------- Écran 2 : saisie ---------- */
+function construireSaisie(){
+  const t = document.getElementById("table-saisie");
+  const qs = toutesQuestions();
+  let html = "<thead><tr><th rowspan='2'>Nom</th><th rowspan='2'>Prénom</th>";
+  etat.exercices.forEach(ex=>{
+    html += `<th class="ex-sep" colspan="${ex.questions.length}">${escHtml(ex.nom)} (${fmt(ptsExercice(ex))})</th>`;
+  });
+  html += `<th rowspan='2'>Total<br><small>/ ${fmt(totalBareme())}</small></th><th rowspan='2'>Note<br><small>/ ${fmt(etat.total)}</small></th></tr><tr>`;
+  etat.exercices.forEach(ex=>ex.questions.forEach(q=>{
+    html += `<th class="q-col">${escHtml(q.num)}<small>${escHtml(q.critere)} · ${fmt(q.pts)}</small></th>`;
+  }));
+  html += "</tr></thead><tbody>";
+
+  etat.eleves.forEach((el,i)=>{
+    html += `<tr><td>${escHtml(el.nom)}</td><td>${escHtml(el.prenom)}</td>`;
+    etat.exercices.forEach(ex=>ex.questions.forEach(q=>{
+      const v = el.points[q.id];
+      const cls = (v===undefined||v===null)?"abs":"";
+      html += `<td class="${cls}"><input type="number" min="0" step="0.25" data-el="${el.id}" data-q="${q.id}" value="${v!==undefined&&v!==null?v:""}" placeholder="—"></td>`;
+    }));
+    html += `<td class="tot">${fmt(noteEleve(el))}</td><td class="tot" style="color:${couleurNote(noteSur20(el),etat.total)}">${fmt(noteSur20(el))}</td></tr>`;
+  });
+  html += "</tbody>";
+
+  // ligne de stats par question
+  html += "<tfoot><tr><th colspan='2' style='text-align:right'>Réussite / question</th>";
+  etat.exercices.forEach(ex=>ex.questions.forEach(q=>{
+    const s = statQuestion(q);
+    html += `<th>${fmt(s.pct)}%<span class="pct-bar"><div style="width:${s.pct}%;background:${couleurPct(s.pct)}"></div></span></th>`;
+  }));
+  html += "<th colspan='2'></th></tr></tfoot>";
+
+  t.innerHTML = html;
+  document.getElementById("resume-saisie").textContent =
+    `${etat.eleves.length} élève(s) · ${qs.length} question(s) · barème ${fmt(totalBareme())} pts.`;
+}
+
+function statQuestion(q){
+  const presents = etat.eleves.filter(el=>!absent(el,q.id));
+  const somme = presents.reduce((s,el)=>s+(el.points[q.id]||0),0);
+  const pct = (presents.length && q.pts>0)? somme/(presents.length*q.pts)*100 : 0;
+  return {pct, presents:presents.length, absents:etat.eleves.length-presents.length,
+          moyenne:presents.length?somme/presents.length:0};
+}
+function couleurPct(p){ return p>=70?"#27ae60":p>=40?"#f39c12":"#c0392b"; }
+function couleurNote(n,total){
+  const r=n/total*100;
+  return r>=50?"#27ae60":r>=35?"#f39c12":"#c0392b";
+}
+
+/* saisie cellules + navigation clavier */
+document.getElementById("table-saisie").addEventListener("input",e=>{
+  const t=e.target;
+  if(t.tagName!=="INPUT"||t.dataset.q===undefined) return;
+  const el = etat.eleves.find(x=>x.id==t.dataset.el);
+  const q = +t.dataset.q;
+  if(t.value===""){ if(el.points[q]!==undefined) delete el.points[q]; }
+  else el.points[q] = Math.max(0,parseFloat(t.value)||0);
+  const tr = t.closest("tr");
+  tr.querySelector("td.tot").textContent = fmt(noteEleve(el));
+  tr.querySelectorAll("td.tot")[1].textContent = fmt(noteSur20(el));
+  tr.querySelectorAll("td.tot")[1].style.color = couleurNote(noteSur20(el),etat.total);
+  const td = t.closest("td");
+  td.classList.toggle("abs", t.value===""||t.value===null);
+  // pied de tableau
+  const cellIndex = [...tr.querySelectorAll("input")].indexOf(t)+2;
+  const foot = document.querySelectorAll("#table-saisie tfoot th");
+  const fth = foot[cellIndex];
+  if(fth){ const s=statQuestion(trouverQ(q)); fth.innerHTML = fmt(s.pct)+"%"+`<span class="pct-bar"><div style="width:${s.pct}%;background:${couleurPct(s.pct)}"></div></span>`; }
+});
+document.getElementById("table-saisie").addEventListener("keydown",e=>{
+  if(!["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Enter"].includes(e.key)) return;
+  const inputs=[...document.querySelectorAll("#table-saisie tbody input")];
+  const i=inputs.indexOf(e.target);
+  if(i<0) return;
+  const cols=inputs.length/Math.max(etat.eleves.length,1);
+  let j=i;
+  if(e.key==="ArrowRight"||e.key==="Enter") j=Math.min(i+1,inputs.length-1);
+  if(e.key==="ArrowLeft") j=Math.max(i-1,0);
+  if(e.key==="ArrowDown") j=Math.min(i+cols,inputs.length-1);
+  if(e.key==="ArrowUp") j=Math.max(i-cols,0);
+  if(j!==i){ e.preventDefault(); inputs[j].focus(); inputs[j].select(); }
+});
+
+/* ---------- Écran 3 : stats ---------- */
+function construireStats(){
+  const qs = toutesQuestions();
+  const presents = etat.eleves.filter(el=>qs.some(q=>!absent(el,q.id)));
+  const notes = presents.map(noteSur20);
+  const moyenne = notes.length? notes.reduce((a,b)=>a+b,0)/notes.length : 0;
+  const maxi = notes.length? Math.max(...notes):0, mini = notes.length?Math.min(...notes):0;
+  const reussis = notes.filter(n=>n>=etat.total/2).length;
+
+  const g = document.getElementById("stats-generales");
+  g.innerHTML = `
+    <div class="carte"><div class="titre">Moyenne de classe</div><div class="pct">${fmt(moyenne)} <small style="font-size:1rem">/ ${fmt(etat.total)}</small></div><div class="detail">${presents.length} copies corrigées</div></div>
+    <div class="carte"><div class="titre">Notes extrêmes</div><div class="pct">${fmt(mini)} – ${fmt(maxi)}</div><div class="detail">min – max</div></div>
+    <div class="carte"><div class="titre">Réussite (≥ ${fmt(etat.total/2)})</div><div class="pct">${presents.length?fmt(reussis/presents.length*100):0}%</div><div class="detail">${reussis} élève(s)</div></div>`;
+
+  const c = document.getElementById("stats-questions");
+  c.innerHTML = "";
+  etat.exercices.forEach(ex=>{
+    ex.questions.forEach(q=>{
+      const s = statQuestion(q);
+      const carte = document.createElement("div");
+      carte.className = "carte";
+      carte.innerHTML = `
+        <div class="titre">${escHtml(ex.nom)} · Question ${escHtml(q.num)} — ${escHtml(q.critere)}</div>
+        <div class="pct" style="color:${couleurPct(s.pct)}">${fmt(s.pct)}%</div>
+        <div class="barre"><div style="width:${s.pct}%;background:${couleurPct(s.pct)}"></div></div>
+        <div class="detail">Moyenne : ${fmt(s.moyenne)} / ${fmt(q.pts)} · ${s.presents} réponse(s) · ${s.absents} absent(s)</div>`;
+      c.appendChild(carte);
+    });
+  });
+
+  // histogramme des notes
+  const h = document.getElementById("histogramme");
+  h.innerHTML = "";
+  const nTranches = 10;
+  const tranches = new Array(nTranches).fill(0);
+  notes.forEach(n=>{ const i=Math.min(nTranches-1,Math.floor(n/etat.total*nTranches)); tranches[i]++; });
+  const max = Math.max(...tranches,1);
+  tranches.forEach((n,i)=>{
+    const col = document.createElement("div");
+    col.style.flex="1";
+    col.style.display="flex"; col.style.flexDirection="column"; col.style.alignItems="center"; col.style.justifyContent="flex-end";
+    col.style.height="100%";
+    col.innerHTML = `<div style="width:80%;background:${i<nTranches/2?"#c0392b":i<nTranches*0.65?"#f39c12":"#27ae60"};height:${n/max*100}%;border-radius:4px 4px 0 0" title="${n} copie(s)"></div>
+      <div style="font-size:.7rem;color:#6b7280;margin-top:4px">${fmt(i*etat.total/nTranches)}–${fmt((i+1)*etat.total/nTranches)}</div>`;
+    h.appendChild(col);
+  });
+}
+
+/* ---------- PDF : fiches individuelles ---------- */
+function construireFiches(){
+  const z = document.getElementById("zone-impression");
+  z.innerHTML = "";
+  const qsParEx = etat.exercices.map(ex=>({ex,qs:ex.questions}));
+  const pages = [];
+  for(let i=0;i<etat.eleves.length;i+=2) pages.push(etat.eleves.slice(i,i+2));
+  pages.forEach(page=>{
+    const div = document.createElement("div");
+    div.className = "page-pdf";
+    page.forEach(el=>{
+      const f = document.createElement("div");
+      f.className = "fiche";
+      let rows = "";
+      qsParEx.forEach(({ex,qs})=>{
+        const tEx = qs.reduce((s,q)=>s+(val(el,q.id)||0),0);
+        rows += `<tr class="ex"><td class="crit"></td><td class="q">${escHtml(ex.nom)}</td><td>${fmt(ptsExercice(ex))}</td><td>${fmt(tEx)}</td></tr>`;
+        qs.forEach(q=>{
+          const v = val(el,q.id);
+          rows += `<tr><td class="crit">${escHtml(q.critere)}</td><td class="q">${escHtml(q.num)}</td><td>${fmt(q.pts)}</td><td class="${v===undefined||v===null?"absent":""}">${v===undefined||v===null?"abs.":fmt(v)}</td></tr>`;
+        });
+      });
+      const note = noteEleve(el);
+      const absNote = note===0 && qsParEx.every(({qs})=>qs.every(q=>absent(el,q.id)));
+      f.innerHTML = `
+        <h4>${escHtml(etat.titre||"Devoir")} — ${escHtml(etat.classe||"")}</h4>
+        <table class="pdf">
+          <thead><tr><th>Critères</th><th>Question</th><th>Barème</th><th>${escHtml(el.nom)} ${escHtml(el.prenom)}</th></tr></thead>
+          <tbody>${rows}
+          <tr class="note"><td class="crit"></td><td class="q">Note</td><td>${fmt(totalBareme())}</td><td>${absNote?"abs.":fmt(note)+" / "+fmt(etat.total)}</td></tr>
+          </tbody>
+        </table>`;
+      div.appendChild(f);
+    });
+    if(page.length===1){ const filler=document.createElement("div"); filler.style.width="48%"; div.appendChild(filler); }
+    z.appendChild(div);
+  });
+}
+
+document.getElementById("btn-pdf").onclick = ()=>{
+  if(!etat.eleves.length){ alert("Ajouter d'abord des élèves."); return; }
+  if(!totalBareme()){ alert("Définir d'abord le barème."); return; }
+  construireFiches();
+  document.body.style.overflow="hidden";
+  setTimeout(()=>{ window.print(); document.body.style.overflow=""; },100);
+};
+
+/* ---------- JSON save/load ---------- */
+document.getElementById("btn-json").onclick = ()=>{
+  const blob = new Blob([JSON.stringify(etat,null,2)],{type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = (etat.titre||"devoir").replace(/[^\w\-]+/g,"_")+".json";
+  a.click(); URL.revokeObjectURL(a.href);
+};
+document.getElementById("file-json").addEventListener("change",e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = ()=>{
+    try{
+      const d = JSON.parse(r.result);
+      uid = 1; etat = d;
+      [d.exercices||[]].flat().forEach(ex=>{ uid=Math.max(uid,ex.id+1); (ex.questions||[]).forEach(q=>uid=Math.max(uid,q.id+1)); });
+      (d.eleves||[]).forEach(el=>uid=Math.max(uid,el.id+1));
+      document.getElementById("dev-titre").value = etat.titre||"";
+      document.getElementById("dev-classe").value = etat.classe||"";
+      document.getElementById("dev-total").value = etat.total||20;
+      rafraichirDevoir(); afficherEcran("devoir");
+    }catch(err){ alert("Fichier JSON invalide."); }
+  };
+  r.readAsText(f);
+  e.target.value="";
+});
+
+/* ---------- Exemple ---------- */
+document.getElementById("btn-demo").onclick = ()=>{
+  etat = { titre:"DS1 — Suites et fonctions", classe:"TSpé 1", total:10,
+    exercices:[
+      nouvelExercice("EX1",[
+        nouvelleQuestion("A1","Calcul",0.5),
+        nouvelleQuestion("A2","Coef multiplicateur",0.5),
+        nouvelleQuestion("A3a","Suite géométrique",1),
+        nouvelleQuestion("A3b","Suite géométrique",0.5),
+        nouvelleQuestion("A3c","Calcul",0.5),
+        nouvelleQuestion("A4","Limites",1),
+        nouvelleQuestion("B1","Dérivation",1),
+        nouvelleQuestion("B2a","Récurrence",1.5),
+        nouvelleQuestion("B2b","TCM",0.75),
+        nouvelleQuestion("B3","Gendarmes",0.75),
+      ]),
+      nouvelExercice("EX2",[ nouvelleQuestion("1","Variations",2) ]),
+    ],
+    eleves:[
+      ["ROCHER","Maëline",[4.75,0.5,0.5,1,0.5,0.5,0.25,0,1,0.5,0]],
+      ["DIONIS DU SÉJOUR","Constance",[7.25,0.5,0.5,1,0.5,0.5,0.75,1,1.25,0.75,0.5]],
+      ["CORNUAULT","Maïwen",[7.5,0.5,0.5,1,0.5,0.5,0.75,1,1.5,0.75,0.5,1.5]],
+      ["AUBERT","Noah",[6.25,0.5,0.5,1,0.5,0.5,0.5,1,1,0.5,0.25,1]],
+    ].map(([n,p,vals])=>{
+      const el = nouvelEleve(n,p);
+      toutesQuestionsId().forEach((qid,i)=>{ if(vals[i]!==undefined) el.points[qid]=vals[i]; });
+      return el;
+    })
+  };
+  document.getElementById("dev-titre").value=etat.titre;
+  document.getElementById("dev-classe").value=etat.classe;
+  document.getElementById("dev-total").value=etat.total;
+  rafraichirDevoir();
+};
+function toutesQuestionsId(){ return etat.exercices.flatMap(e=>e.questions.map(q=>q.id)); }
+
+function escHtml(s){ return String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m])); }
+
+rafraichirDevoir();
+</script>
+</body>
+</html>
