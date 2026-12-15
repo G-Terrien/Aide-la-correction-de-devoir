@@ -497,7 +497,7 @@ document.getElementById("btn-add-classe-eleve").onclick = ()=>{
 document.getElementById("btn-valider-liste").onclick = ()=>{
   const lignes = document.getElementById("ta-eleves").value.split(/\n/).map(l=>l.trim()).filter(Boolean);
   lignes.forEach(l=>{
-    const [n,...rest]=l.split(/[;,\t]/);
+    const [n,...rest]=l.split(/[;\t]/);
     etat.eleves.push(nouvelEleve((n||l).toUpperCase(),rest.join(" ").trim()));
   });
   document.getElementById("ta-eleves").value="";
@@ -806,23 +806,16 @@ document.getElementById("btn-csv").onclick = ()=>{
   etat.exercices.forEach(ex=>ex.questions.forEach(q=>{
     entete2.push((ex.nom+" "+(q.num||"")+(q.critere?" ("+q.critere+")":"")).trim());
   }));
-  entete2.push("Total", "Note / "+fmt(etat.total));
+
   csv.push(entete2.map(c=>'"'+c.replace(/"/g,'""')+'"').join(SEP));
   etat.eleves.forEach(el=>{
     const ligne = ['"'+el.nom.replace(/"/g,'""')+'"','"'+(el.prenom||"").replace(/"/g,'""')+'"'];
     etat.exercices.forEach(ex=>ex.questions.forEach(q=>{
       const v = el.points[q.id];
-      ligne.push(v===undefined||v===null? "":fmt(v));
+      ligne.push(v===undefined||v===null? "":String(v));
     }));
-    ligne.push(fmt(noteEleve(el)), fmt(noteSur20(el)));
     csv.push(ligne.join(SEP));
   });
-  // ligne stats de réussite par question
-  const statLigne = ["Réussite / question",""];
-  etat.exercices.forEach(ex=>ex.questions.forEach(q=>{
-    statLigne.push(fmt(statQuestion(q).pct)+" %");
-  }));
-  csv.push(statLigne.join(SEP));
   const blob = new Blob(["\uFEFF"+csv.join("\r\n")],{type:"text/csv;charset=utf-8"});
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -1155,7 +1148,7 @@ document.getElementById("file-csv-eleves").addEventListener("change",e=>{
   const r = new FileReader();
   r.onload = ()=>{
     r.result.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).forEach(l=>{
-      const parts = l.split(/[;\t,]/);
+      const parts = l.split(/[;\t]/);
       etat.eleves.push(nouvelEleve((parts[0]||l).toUpperCase(), parts.slice(1).join(" ").trim()));
     });
     rafraichirDevoir(); sauverDevoir();
