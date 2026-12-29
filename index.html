@@ -158,12 +158,26 @@ header .actions select{width:auto;padding:7px 10px;font-size:.85rem}
 body.sombre #panneau-fichiers{background:#242e33;color:#dfe6e9}
 body.sombre #panneau-fichiers .ligne-fichier{background:#242e33;color:#dfe6e9;border-color:var(--cyan)}
 body.sombre #stockage-local{border-top-color:#3d4a52}
+#onboarding{position:fixed;inset:0;z-index:200;background:rgba(15,25,30,.55);display:flex;align-items:center;justify-content:center;padding:20px}
+#onboarding[hidden]{display:none}
+#onboarding .ob-carte{background:#fff;border-radius:14px;border:2px solid var(--cyan);max-width:560px;width:100%;padding:26px 30px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+#onboarding h2{color:var(--bleu);margin:0 0 6px}
+#onboarding .ob-etapes{display:flex;flex-direction:column;gap:12px;margin:16px 0}
+#onboarding .ob-etape{display:flex;gap:12px;align-items:flex-start;font-size:.9rem;line-height:1.45}
+#onboarding .ob-num{flex:0 0 30px;height:30px;border-radius:50%;background:var(--cyan);color:#000;font-weight:800;display:flex;align-items:center;justify-content:center}
+#onboarding #btn-ob-ok{width:100%;justify-content:center;font-size:1rem;padding:12px}
+body.sombre #onboarding .ob-carte{background:#242e33;color:#dfe6e9}
+body.sombre #onboarding h2{color:#8ecfd8}
+
 #version-app{position:fixed;bottom:6px;left:10px;font-size:.7rem;color:#9aa5ab;z-index:5;pointer-events:none}
 #panneau-pdf{position:fixed;top:76px;right:28px;z-index:80;background:#fff;border:2px solid var(--cyan);
   border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:18px 20px;width:420px;max-width:92vw}
 #panneau-pdf h3{color:var(--bleu);border-bottom:2px solid var(--cyan);padding-bottom:6px;margin-bottom:12px;font-size:1rem}
 #panneau-pdf h4{color:var(--bleu);margin:12px 0 8px;font-size:.9rem}
 #panneau-pdf .checks-pdf{display:flex;flex-direction:column;gap:8px}
+#panneau-pdf .predefs-pdf{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+#panneau-pdf .predefs-pdf .btn{flex:1;justify-content:center}
+#panneau-pdf .predefs-pdf .btn.actif{background:var(--cyan);color:#000;border-color:var(--cyan)}
 #panneau-pdf .opt-check{border:none;padding:0;background:none;cursor:pointer}
 body.sombre #panneau-pdf{background:#242e33}
 body.sombre #panneau-pdf .opt-check{background:none;color:#dfe6e9}
@@ -386,6 +400,11 @@ body.sombre #toast{background:#242e33;color:#dfe6e9}
 
 <div id="panneau-pdf" hidden>
   <h3>Options d'export PDF</h3>
+  <div class="predefs-pdf">
+    <button class="btn small" data-preset="classique">Fiche classique</button>
+    <button class="btn small" data-preset="compacte">Fiche compacte</button>
+    <button class="btn small" data-preset="portrait">Portrait</button>
+  </div>
   <div class="grid2">
     <div><label>Élèves par page</label>
       <select id="opt-eleves-page" title="Élèves par page dans le PDF">
@@ -481,6 +500,7 @@ body.sombre #toast{background:#242e33;color:#dfe6e9}
       Saisissez les points obtenus (<strong>blocage au barème</strong>). Case vide = non fait (jaune).
       <strong>Entrée</strong> = élève suivant · <strong>Ctrl+Entrée</strong> = question suivante · flèches = déplacement ·
       <strong>double-clic</strong> = barème complet · <strong>clic droit</strong> = non fait.
+      <strong>Tab</strong> = élève suivant · <strong>Maj+Tab</strong> = élève précédent.
     </p>
     <div class="div-table">
       <table class="saisie" id="table-saisie"></table>
@@ -522,6 +542,19 @@ body.sombre #toast{background:#242e33;color:#dfe6e9}
 <div id="zone-impression"></div>
 <div id="mesure-pdf" aria-hidden="true"></div>
 <div id="toast"><span class="pastille"></span><span id="toast-msg"></span></div>
+<div id="onboarding" hidden>
+  <div class="ob-carte">
+    <h2>Bienvenue dans Correcteur ✓</h2>
+    <p style="color:var(--gris);font-size:.9rem">L'outil qui corrige avec vous — barème, notes, statistiques et fiches imprimables. En 3 étapes :</p>
+    <div class="ob-etapes">
+      <div class="ob-etape"><div class="ob-num">1</div><div><strong>Créez votre devoir</strong><br>Onglet « Devoir &amp; barème » : exercices, questions, points, élèves.</div></div>
+      <div class="ob-etape"><div class="ob-num">2</div><div><strong>Saisissez les notes</strong><br>Onglet « Saisie des notes » : tapez les points. <em>Entrée</em> ou <em>Tab</em> = élève suivant · <em>m</em> = tous les points · case vide = non fait.</div></div>
+      <div class="ob-etape"><div class="ob-num">3</div><div><strong>Imprimez les fiches</strong><br>Bouton « Générer le PDF » : une fiche par élève avec sa note et ses points faibles.</div></div>
+    </div>
+    <p style="font-size:.82rem;color:var(--gris)">💾 Tout est sauvegardé <strong>automatiquement dans votre navigateur</strong> — rien n'est envoyé sur internet. À tout moment, « Exemple » (en haut) montre un devoir complet.</p>
+    <button class="btn" id="btn-ob-ok">C'est parti !</button>
+  </div>
+</div>
 <div id="version-app">Correcteur v1.0</div>
 
 <script>
@@ -585,7 +618,11 @@ function rafraichirDevoir(){
         <thead><tr><th style="width:110px">N° question</th><th>Dénomination / critère</th><th style="width:110px">Points</th><th style="width:40px"></th></tr></thead>
         <tbody></tbody>
       </table>
-      <div style="padding:8px 12px"><button class="btn small" data-add-q="${ex.id}">+ Question</button></div>`;
+      <div style="padding:8px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button class="btn small" data-add-q="${ex.id}">+ Question</button>
+        <input type="number" min="1" max="40" value="5" data-nb-q style="width:52px;padding:6px" title="Nombre de questions à ajouter">
+        <button class="btn small secondary" data-add-nq="${ex.id}" title="Ajouter plusieurs questions numérotées automatiquement">+ Numérotation auto</button>
+      </div>`;
     const tbody = div.querySelector("tbody");
     ex.questions.forEach((q,j)=>{
       const tr = document.createElement("tr");
@@ -620,6 +657,14 @@ document.getElementById("liste-exercices").addEventListener("click",e=>{
   const t = e.target;
   if(t.dataset.supprEx!==undefined){ etat.exercices = etat.exercices.filter(x=>x.id!=t.dataset.supprEx); rafraichirDevoir(); }
   else if(t.dataset.addQ!==undefined){ findEx(+t.dataset.addQ).questions.push(nouvelleQuestion("","",1)); rafraichirDevoir(); }
+  else if(t.dataset.addNq!==undefined){
+    const ex = findEx(+t.dataset.addNq);
+    const nb = Math.min(40, Math.max(1, parseInt(t.parentElement.querySelector("[data-nb-q]").value)||5));
+    let maxi = 0;
+    ex.questions.forEach(q=>{ const m = String(q.num||"").match(/\d+/); if(m) maxi = Math.max(maxi, parseInt(m[0])); });
+    for(let k=1;k<=nb;k++) ex.questions.push(nouvelleQuestion(String(maxi+k),"",1));
+    rafraichirDevoir(); sauverDevoir();
+  }
   else if(t.dataset.supprQ!==undefined){
     const qid = +t.dataset.supprQ;
     etat.exercices.forEach(ex=>ex.questions=ex.questions.filter(q=>q.id!==qid));
@@ -777,18 +822,23 @@ document.getElementById("table-saisie").addEventListener("keydown",e=>{
     if(e.key==="a"&&!e.ctrlKey&&!e.altKey){ e.preventDefault(); t.value=""; t.dispatchEvent(new Event("input",{bubbles:true})); return; }
     if(e.key==="m"&&!e.ctrlKey&&!e.altKey){ e.preventDefault(); t.value=t.dataset.pts; t.dispatchEvent(new Event("input",{bubbles:true})); return; }
   }
-  if(!["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Enter"].includes(e.key)) return;
-  if(e.key==="Enter"&&!e.ctrlKey&&!e.shiftKey) e.key="ArrowDown";
-  else if(e.key==="Enter"&&(e.ctrlKey||e.shiftKey)) e.key="ArrowRight";
+  let touche = e.key;
+  if(touche==="Tab"&&t.tagName==="INPUT"){
+    e.preventDefault();
+    touche = e.shiftKey? "ArrowUp" : "ArrowDown";
+  }
+  if(!["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Enter"].includes(touche)) return;
+  if(touche==="Enter"&&!e.ctrlKey&&!e.shiftKey) touche="ArrowDown";
+  else if(touche==="Enter"&&(e.ctrlKey||e.shiftKey)) touche="ArrowRight";
   const inputs=[...document.querySelectorAll("#table-saisie tbody input")];
   const i=inputs.indexOf(e.target);
   if(i<0) return;
   const cols=inputs.length/Math.max(etat.eleves.length,1);
   let j=i;
-  if(e.key==="ArrowRight"||e.key==="Enter") j=Math.min(i+1,inputs.length-1);
-  if(e.key==="ArrowLeft") j=Math.max(i-1,0);
-  if(e.key==="ArrowDown") j=Math.min(i+cols,inputs.length-1);
-  if(e.key==="ArrowUp") j=Math.max(i-cols,0);
+  if(touche==="ArrowRight") j=Math.min(i+1,inputs.length-1);
+  if(touche==="ArrowLeft") j=Math.max(i-1,0);
+  if(touche==="ArrowDown") j=Math.min(i+cols,inputs.length-1);
+  if(touche==="ArrowUp") j=Math.max(i-cols,0);
   if(j!==i){ e.preventDefault(); inputs[j].focus(); inputs[j].select(); }
 });
 
@@ -1575,6 +1625,30 @@ function basculerPanneau(bouton, panneau){
     e.stopPropagation();
   };
 }
+function appliquerPreset(nom, silencieux){
+  const p = {
+    classique:{page:"2", ori:"landscape", m:"5", f:"8.5"},
+    compacte:{page:"4", ori:"landscape", m:"3", f:"7.5"},
+    portrait:{page:"2", ori:"portrait", m:"3", f:"10"}
+  }[nom];
+  if(!p) return;
+  document.getElementById("opt-eleves-page").value = p.page;
+  document.getElementById("opt-orientation").value = p.ori;
+  document.getElementById("opt-marges").value = p.m;
+  document.getElementById("opt-font").value = p.f;
+  ["opt-stats","opt-remplir","opt-remarques","opt-decoupe","opt-long"].forEach(id=>{
+    document.getElementById(id).checked = true;
+  });
+  document.getElementById("opt-rem-auto").checked = false;
+  document.querySelectorAll("#panneau-pdf .predefs-pdf .btn").forEach(b=>b.classList.toggle("actif", b.dataset.preset===nom));
+  majPageCSS();
+  if(!silencieux) afficherToast("Préréglage « "+({classique:"Fiche classique",compacte:"Fiche compacte",portrait:"Portrait"}[nom])+" » appliqué");
+}
+document.querySelectorAll("#panneau-pdf .predefs-pdf .btn").forEach(b=>{
+  b.addEventListener("click", ()=>appliquerPreset(b.dataset.preset));
+});
+appliquerPreset("classique", true);
+
 basculerPanneau("btn-options-pdf","panneau-pdf");
 basculerPanneau("btn-fichiers","panneau-fichiers");
 document.addEventListener("click", e=>{
@@ -1594,6 +1668,13 @@ document.getElementById("btn-theme").onclick = ()=>{
 
 /* ================= Initialisation ================= */
 (function init(){
+  document.getElementById("btn-ob-ok").onclick = ()=>{
+    document.getElementById("onboarding").hidden = true;
+    localStorage.setItem("correcteur.onboarding","vu");
+  };
+  if(!localStorage.getItem("correcteur.onboarding") && !lireDevoirs().length){
+    document.getElementById("onboarding").hidden = false;
+  }
   document.getElementById("version-app").textContent = "Correcteur "+VERSION;
   document.title = "Correcteur "+VERSION+" — Aide à la correction";
   majPageCSS();
