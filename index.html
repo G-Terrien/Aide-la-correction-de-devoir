@@ -98,7 +98,8 @@ table.questions input[type=number]{width:90px;text-align:center}
 .btn.ligne{background:none;border:none;color:var(--rouge);font-size:1.1rem;cursor:pointer;font-weight:700}
 
 /* ============ Tableau à double entrée ============ */
-.div-table{overflow:auto;border-radius:10px;border:2px solid var(--cyan);box-shadow:2px 3px 8px rgba(0,0,0,.1)}
+.div-table{overflow:auto;border-radius:10px;border:2px solid var(--cyan);box-shadow:2px 3px 8px rgba(0,0,0,.1);
+  max-height:calc(100vh - 300px);max-height:calc(100dvh - 300px)}
 table.saisie{border-collapse:sticky;collapse:collapse;font-size:.85rem;min-width:100%}
 table.saisie th,table.saisie td{border:1px solid #d8e0e2;padding:4px 7px;white-space:nowrap}
 table.saisie thead th{position:sticky;top:0;background:var(--jaune);color:#000;font-weight:700;z-index:5}
@@ -112,6 +113,8 @@ table.saisie td.tot{background:#eef4f5;font-weight:700;color:var(--bleu);text-al
 table.saisie td.col-note{font-size:.95rem}
 table.saisie th.col-nom,table.saisie td.col-nom{position:sticky;left:0;min-width:110px;background:var(--jaune);z-index:4}
 table.saisie th.col-pre,table.saisie td.col-pre{position:sticky;left:110px;min-width:100px;background:var(--jaune);z-index:4}
+table.saisie thead th.col-nom,table.saisie thead th.col-pre{z-index:7}
+table.saisie thead th.col-tot,table.saisie thead th.col-note{z-index:7}
 table.saisie tbody td.col-nom{background:#fff}
 table.saisie tbody tr:nth-child(even) td.col-nom{background:#fafcfc}
 table.saisie tbody td.col-pre{background:#fff}
@@ -123,6 +126,7 @@ table.saisie td.col-tot{background:#eef4f5}
 table.saisie td.col-note{background:#e6f7fa}
 table.saisie thead th.col-nom,table.saisie thead th.col-pre,table.saisie thead th.col-tot,table.saisie thead th.col-note{z-index:6}
 table.saisie tfoot th{position:sticky;bottom:0;background:var(--jaune);z-index:5}
+table.saisie tfoot th.col-tot,table.saisie tfoot th.col-note{z-index:7}
 table.saisie tr:nth-child(even) td{background:#fafcfc}
 table.saisie td.abs{background:var(--jaune)!important}
 .tot-ligne,.tot-col{font-weight:700;color:var(--bleu)}
